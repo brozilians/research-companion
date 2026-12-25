@@ -153,6 +153,47 @@ describe("live updates", () => {
   });
 });
 
+describe("saving the guide and theories", () => {
+  const guides = async () => {
+    const { data } = await ana.client.from("guides").select("content, is_previous").order("is_previous");
+    return data!.map((g) => [(g.content as { overview: string }).overview, g.is_previous]);
+  };
+  const save = (overview: string) => ana.client.rpc("save_guide", { new_content: { overview }, new_sources: [] });
+
+  it("keeps the current guide and one earlier version, through every save, and undoes once", async () => {
+    await ana.client.from("guides").delete().eq("user_id", ana.id);
+    expect((await save("first")).error).toBeNull();
+    expect(await guides()).toEqual([["first", false]]);
+    expect((await save("second")).error).toBeNull();
+    expect(await guides()).toEqual([["second", false], ["first", true]]);
+    expect((await save("third")).error).toBeNull();
+    expect(await guides()).toEqual([["third", false], ["second", true]]);
+
+    // A save the database refuses changes neither version.
+    const invalid = await ana.client.rpc("save_guide", { new_content: ["not a guide"], new_sources: [] });
+    expect(invalid.error?.code).toBe("23514");
+    expect(await guides()).toEqual([["third", false], ["second", true]]);
+
+    expect((await ana.client.rpc("undo_guide")).error).toBeNull();
+    expect(await guides()).toEqual([["second", false]]);
+    expect((await ana.client.rpc("undo_guide")).error?.message).toContain("no earlier guide");
+    expect(await guides()).toEqual([["second", false]]);
+  });
+
+  it("keeps a copy of a theory page before each rewrite", async () => {
+    const { data: t } = await ana.client.from("theories").insert({ slug: "twice", name: "Twice" }).select().single();
+    const write = (short: string) => ana.client.rpc("save_theory", { theory: t!.id, new_content: { short }, new_sources: [], new_name: "", new_role: "Group" });
+    const copies = async () => (await ana.client.from("theory_versions").select("content").eq("theory_id", t!.id).order("created_at")).data!.map((v) => (v.content as { short: string }).short);
+    expect((await write("one")).error).toBeNull();
+    expect(await copies()).toEqual([]);
+    expect((await write("two")).error).toBeNull();
+    expect((await write("three")).error).toBeNull();
+    expect(await copies()).toEqual(["one", "two"]);
+    const { data: now } = await ana.client.from("theories").select("name, role, status, content").eq("id", t!.id).single();
+    expect(now).toEqual({ name: "Twice", role: "Group", status: "done", content: { short: "three" } });
+  });
+});
+
 describe("uploaded text after 7 days", () => {
   it("is removed, and the waiting job says why", async () => {
     const { data: paper } = await ana.client.from("papers").insert({ title: "Old upload" }).select().single();

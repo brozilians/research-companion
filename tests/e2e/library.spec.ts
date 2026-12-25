@@ -320,3 +320,19 @@ test("saved work still appears when the live connection is blocked", async ({ pa
   await user.client.from("papers").update({ title: "Saved while the connection was down" }).eq("id", made.unread.id);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Saved while the connection was down", { timeout: 30_000 });
 });
+
+test("a database that does not answer gives a clear message and a way back", async ({ page, user }) => {
+  await fillLibrary(user);
+  await signIn(page, user, "/papers");
+  let down = true;
+  // Without the live connection the page cannot recover by itself, so the button has to do it.
+  await page.routeWebSocket(/realtime/, (ws) => ws.close());
+  await page.route("**/rest/v1/**", (r) => (down ? r.fulfill({ status: 540, body: "paused" }) : r.continue()));
+  await page.reload();
+  await expect(page.locator(".warn")).toContainText("the database may be paused");
+  await expect(page.getByText("Loading your library")).toHaveCount(0);
+  down = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".item")).toHaveCount(3);
+  await expect(page.locator(".warn")).toHaveCount(0);
+});

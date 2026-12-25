@@ -38,8 +38,8 @@ create table public.guides (
   saved_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  -- One current guide and one previous version
-  unique (user_id, is_previous)
+  -- One current guide and one previous version. Checked at the end of the statement, so the two can swap.
+  constraint guides_one_of_each unique (user_id, is_previous) deferrable initially immediate
 );
 
 create table public.theories (

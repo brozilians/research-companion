@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { UNREACHABLE } from "@/lib/app-name";
 import { safePath } from "@/lib/safe-path";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -8,7 +9,8 @@ export type FormState = { error?: string; sent?: string; email?: string };
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "");
 
-function explain(error: { code?: string; message: string }): string {
+function explain(error: { name?: string; status?: number; code?: string; message: string }): string {
+  if (error.name === "AuthRetryableFetchError" || (error.status ?? 0) >= 500) return `The library can’t be reached right now. ${UNREACHABLE}`;
   switch (error.code) {
     case "invalid_credentials":
       return "The email or password is not right.";

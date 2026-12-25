@@ -53,6 +53,8 @@ function useLibraryState(userId: string) {
   const [message, setMessage] = useState("");
   const latest = useRef(data);
   const lastLoad = useRef(0);
+  const complete = useRef(false);
+  const live = useRef(false);
   /** When each row was last saved or removed here, so that a slower full load does not undo it. */
   const touched = useRef(new Map<string, number>());
 
@@ -86,6 +88,7 @@ function useLibraryState(userId: string) {
     [change],
   );
 
+  /** Loads the whole library. */
   const reload = useCallback(async () => {
     lastLoad.current = Date.now();
     const started = performance.now();
@@ -102,12 +105,31 @@ function useLibraryState(userId: string) {
         });
         return Object.fromEntries(merged) as Data;
       });
+      complete.current = true;
       setLoaded(true);
       setOffline(false);
     } catch {
       setOffline(true);
     }
   }, [change, supabase]);
+
+  /** Fetches only what changed since the newest row on the page. This keeps data use low. */
+  const catchUp = useCallback(async () => {
+    if (!complete.current) return reload();
+    lastLoad.current = Date.now();
+    const newest = Math.max(0, ...TABLES.flatMap((t) => [...latest.current[t].values()].map((r) => Date.parse(r.updated_at))));
+    // A little overlap, for a save that was still being finished at that moment.
+    const since = new Date(Math.max(0, newest - 10_000)).toISOString();
+    try {
+      const all = await Promise.all(
+        TABLES.map((t) => fetchAll((from, to) => supabase.from(t).select("*").gte("updated_at", since).order("updated_at").order("id").range(from, to))),
+      );
+      TABLES.forEach((t, i) => all[i].length && put(t, all[i]));
+      setOffline(false);
+    } catch {
+      setOffline(true);
+    }
+  }, [put, reload, supabase]);
 
   useEffect(() => {
     let channel = supabase.channel(`library-${userId}`);
@@ -117,17 +139,23 @@ function useLibraryState(userId: string) {
         else put(table, [m.new as { id: string; updated_at: string }]);
       });
     }
-    // Load again once listening has really started, so nothing saved in between is missed.
-    // This also runs after a dropped connection comes back.
+    let connectedBefore = false;
     channel
       .on("system", {}, (m: { status?: string }) => {
-        if (m.status === "ok") void reload();
+        if (m.status !== "ok") return;
+        live.current = true;
+        // Anything saved before listening really started is fetched now. After a dropped connection
+        // the whole library is loaded, because removals may have been missed too.
+        void (connectedBefore ? reload() : catchUp());
+        connectedBefore = true;
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status !== "SUBSCRIBED") live.current = false;
+      });
     // Do not wait for the live connection to show the library.
     const first = setTimeout(() => void reload(), 0);
     const refresh = () => {
-      if (document.visibilityState === "visible" && Date.now() - lastLoad.current > 20_000) void reload();
+      if (document.visibilityState === "visible" && Date.now() - lastLoad.current > 20_000) void catchUp();
     };
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("online", refresh);
@@ -137,17 +165,17 @@ function useLibraryState(userId: string) {
       window.removeEventListener("online", refresh);
       void supabase.removeChannel(channel);
     };
-  }, [drop, put, reload, supabase, userId]);
+  }, [catchUp, drop, put, reload, supabase, userId]);
 
-  // While work is waiting for Claude, also look now and then, in case the live connection is blocked or down.
+  // While work is waiting for Claude and the live connection is down or blocked, look now and then.
   const waiting = [...data.jobs.values()].some((j) => j.status === "waiting");
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible" && Date.now() - lastLoad.current > 15_000) void reload();
+      if (!live.current && document.visibilityState === "visible") void catchUp();
     }, 20_000);
     return () => clearInterval(timer);
-  }, [reload, waiting]);
+  }, [catchUp, waiting]);
 
   const actions = useMemo(() => {
     /** Runs a save, puts the saved rows on the page, and shows a message if it failed. */
@@ -322,7 +350,7 @@ function useLibraryState(userId: string) {
     };
   }, [data]);
 
-  return { ...view, loaded, offline, message, actions };
+  return { ...view, loaded, offline, message, actions, reload };
 }
 
 /** What the user typed or picked on a page, kept while they move between pages. */

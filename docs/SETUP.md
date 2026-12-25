@@ -2,7 +2,7 @@
 
 Everything here was tested on a local copy. These steps put the same app on Supabase and Vercel. Menus on those sites change, so names may differ a little.
 
-Free plans are enough to try it yourself. Vercel's free plan is for non-commercial use, and a free Supabase project pauses after a week without use.
+Free plans are enough. Vercel's free plan is for non-commercial use only. A free Supabase project pauses after about a week without use: the site then shows a message, and you start the project again in the Supabase dashboard. Nothing is lost.
 
 Never paste a password or secret key into a chat, or into a file in this repository.
 
@@ -17,6 +17,8 @@ Never paste a password or secret key into a chat, or into a file in this reposit
    npx supabase link      # choose the project
    npx supabase db push   # creates the tables and their protection
    ```
+
+   If the tables were already created another way, `db push` would try to create them again. Run `npx supabase migration list` first. For each number that is only in the "remote" column, run `npx supabase migration repair --status reverted <number>`. For each number that is only in the "local" column and already in use, run `npx supabase migration repair --status applied <number>`. Repair only changes the list, not the tables. Then `db push` adds just what is new.
 
    Do not use `supabase config push`. The settings file in this repository is for local tests.
 3. Under **Project settings, API keys**, copy the project address and the **publishable** key for step 2. The app does not need the secret key. Leave it where it is.

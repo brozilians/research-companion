@@ -48,6 +48,9 @@ tests/
 | `..._library_tables.sql` | The ten tables, checks, indexes, `updated_at` trigger |
 | `..._row_level_security.sql` | RLS on every table, `auth.uid() = user_id` policies, explicit grants, nothing for signed-out visitors |
 | `..._saving_and_upkeep.sql` | One-step saves for guide and theory, request limit, hourly removal of expired text, live updates |
+| `..._fix_guide_refresh.sql` | Refreshing an existing guide works; index for paper texts; note on the request counter |
+
+The first three are in use on a hosted database. Never edit a migration that is in use: add a new one.
 
 Choices beyond the spec's key fields:
 
@@ -148,7 +151,24 @@ Differences:
 - **A better summary is protected.** A new online reading that finds only the abstract does not replace a summary based on the full text.
 - **Theory groups and suggested questions** come from the user's own guide and focus.
 
-Phases 4 to 6 follow `SPEC.md`: private trial, payments, AI inside the site.
+## Later
+
+- Private trial (phase 4 of the spec): invite list, guided setup, export of everything, account deletion, privacy notice, feedback form
+- AI inside the site (phase 6), only if users ask for it
+
+There is no payments phase. The site is free for other researchers.
+
+
+## Decisions made while the owner was away
+
+- **Free plans only.** Nothing here needs a paid plan. A page fetches only what changed since it last looked, and only checks repeatedly when live updates are blocked, to keep data use low.
+- **Paused database.** Free Supabase projects pause after about a week without use. The site then says so and offers "Try again".
+- **The request counter runs with raised rights on purpose** (`register_request`). Users must not be able to change their own counter. It takes no input and only touches the caller's own row.
+- **Sign-in is by email and password,** with email confirmation and a way to choose a new password.
+- **Only Claude, or a program on the user's own computer, can be connected.** Any other app is stopped on the consent page.
+- **Prompts start from the general wording** made for any field, not from the version tied to one thesis.
+- **A theory can be removed,** with two clicks, because suggested theories are added with one.
+- **Names of private files** (`SPEC.md`, the reference page) stay out of git because the repository is public.
 
 ## Decisions waiting for the owner
 

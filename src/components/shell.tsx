@@ -6,7 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { signOut } from "@/app/(auth)/actions";
 import { JobBar } from "@/components/claude";
 import { LibraryProvider, useKept, useLibrary } from "@/lib/library";
-import { APP_NAME } from "@/lib/app-name";
+import { APP_NAME, UNREACHABLE } from "@/lib/app-name";
 
 const NAV = [
   ["/guide", "Field guide"],
@@ -74,19 +74,23 @@ function Header() {
 }
 
 function Main({ children }: { children: ReactNode }) {
-  const { offline, loaded } = useLibrary();
+  const { offline, loaded, reload } = useLibrary();
   return (
     <main id="content" tabIndex={-1} style={{ outline: "none" }}>
       {offline ? (
         <div className="wrap">
-          <div className="note" role="status">
-            Your library can’t be reached right now; what you see may be out of date.
+          <div className="warn" role="alert">
+            <b>Your library can’t be reached right now.</b> {loaded ? "What you see may be out of date. " : ""}
+            {UNREACHABLE}{" "}
+            <button className="sm" onClick={() => reload()}>
+              Try again
+            </button>
           </div>
         </div>
       ) : null}
       {loaded ? (
         children
-      ) : (
+      ) : offline ? null : (
         <div className="wrap">
           <p className="mute" style={{ padding: "40px 0" }}>
             Loading your library…
