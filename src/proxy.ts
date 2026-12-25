@@ -37,5 +37,5 @@ export async function proxy(request: NextRequest) {
 
 // The connector has its own sign-in, so /mcp and /.well-known are left out.
 export const config = {
-  matcher: ["/((?!_next/|mcp$|\\.well-known/|icon|favicon|.*\\.(?:svg|png|ico|mjs)$).*)"],
+  matcher: ["/((?!_next/|pdf/|mcp$|\\.well-known/|icon|favicon|.*\\.(?:svg|png|ico|mjs)$).*)"],
 };

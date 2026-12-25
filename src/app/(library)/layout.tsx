@@ -1,19 +1,15 @@
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { signOut } from "@/app/(auth)/actions";
-import { APP_NAME } from "@/lib/app-name";
+import { Shell } from "@/components/shell";
+import { createServerSupabase } from "@/lib/supabase/server";
 
-export default function LibraryLayout({ children }: { children: ReactNode }) {
+export default async function LibraryLayout({ children }: { children: ReactNode }) {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) redirect("/sign-in");
   return (
-    <>
-      <header className="top">
-        <div className="wrap">
-          <div className="brand">{APP_NAME}</div>
-          <form action={signOut}>
-            <button className="sm">Sign out</button>
-          </form>
-        </div>
-      </header>
-      <main>{children}</main>
-    </>
+    <Shell userId={data.claims.sub} email={String(data.claims.email ?? "")}>
+      {children}
+    </Shell>
   );
 }

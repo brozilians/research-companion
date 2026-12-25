@@ -22,16 +22,19 @@ supabase/
 src/
   proxy.ts                 refreshes the session, guards private pages
   lib/                     app name, Supabase clients, generated database types
+  schemas/                 the shape of saved AI output, and the checks on it
+  components/, views/      parts of pages, and one view per page
   app/
-    (auth)/                sign up, sign in
-    auth/confirm/          email confirmation link
-    library/               signed-in area; Phase 2 pages go here
+    (auth)/                sign up, sign in, forgotten password
+    auth/confirm/          links in emails
+    (library)/             the signed-in pages
     mcp/                   Phase 3
   prompts/                 Phase 3: versioned prompts
-  schemas/                 Phase 3: checks on saved AI output
 tests/
+  unit/                    matching, splitting, export and saved shapes
   isolation/               two-user database test
-  e2e/                     sign up, sign in, sign out in a real browser
+  e2e/                     every page in a real browser
+  sample.ts                invented content; never real papers or people
 ```
 
 ## Database migrations
@@ -66,36 +69,38 @@ Choices beyond the spec's key fields:
 
 Every "Site" row of the feature table:
 
-- [ ] **Research focus:** field name, summary, areas, research questions, keywords, out of scope, scan interval (1 to 90 days, default 7)
-- [ ] **Guide overview:** progress counts, next steps, field in brief, history
-- [ ] **Guide tabs:** reading path with ticks, key papers, people, methods, debates, glossary with filter
-- [ ] **Theories list:** grouped by role, searchable, progress bar, compare at a glance
-- [ ] **Theory page:** plain explanation, example, use in the thesis, propositions, mechanism, constructs, measures, evidence, limits, critiques, related theories, readings
-- [ ] **Understanding status:** not started, learning it, confident
-- [ ] **Add papers:** one by title, DOI, link or reference, or a pasted list, with duplicate check
-- [ ] **Paper filters:** all, not read, full text read, waiting for full text, still to read myself
-- [ ] **Paper page:** summary, method, findings, critique, relevance, references to follow, reading status
-- [ ] **Researchers:** follow people, with papers matched from the library
-- [ ] **New research:** review, add, dismiss or restore items found by a scan
-- [ ] **Notes:** on papers, theories, people and the guide, plus general notes, all searchable
-- [ ] **Global search:** theories, papers, researchers, glossary and notes
-- [ ] **Copy and export:** reference, paper summary as text, whole library as a table
-- [ ] **Look and access:** plum and rose design, light and dark, phone layout, keyboard focus, reduced motion
+- [x] **Research focus:** field name, summary, areas, research questions, keywords, out of scope, scan interval (1 to 90 days, default 7)
+- [x] **Guide overview:** progress counts, next steps, field in brief, history
+- [x] **Guide tabs:** reading path with ticks, key papers, people, methods, debates, glossary with filter
+- [x] **Theories list:** grouped by role, searchable, progress bar, compare at a glance
+- [x] **Theory page:** plain explanation, example, use in the thesis, propositions, mechanism, constructs, measures, evidence, limits, critiques, related theories, readings
+- [x] **Understanding status:** not started, learning it, confident
+- [x] **Add papers:** one by title, DOI, link or reference, or a pasted list, with duplicate check
+- [x] **Paper filters:** all, not read, full text read, waiting for full text, still to read myself
+- [x] **Paper page:** summary, method, findings, critique, relevance, references to follow, reading status
+- [x] **Researchers:** follow people, with papers matched from the library
+- [x] **New research:** review, add, dismiss or restore items found by a scan
+- [x] **Notes:** on papers, theories, people and the guide, plus general notes, all searchable
+- [x] **Global search:** theories, papers, researchers, glossary and notes
+- [x] **Copy and export:** reference, paper summary as text, whole library as a table
+- [x] **Look and access:** plum and rose design, light and dark, phone layout, keyboard focus, reduced motion
 
 The "Both" row, site half:
 
-- [ ] **Read an uploaded PDF or pasted text:** extract the text in the browser, split it, save it and create a job
+- [x] **Read an uploaded PDF or pasted text:** extract the text in the browser, split it, save it and create a job
 
 Also in Phase 2:
 
-- [ ] Every "Claude" button creates a job and shows the prompt to copy
-- [ ] Overdue scan shows a reminder and can queue the job
-- [ ] Two clicks to delete notes, papers and researchers
-- [ ] A PDF with under 300 words of text is refused with a clear message
-- [ ] Paper text is deleted once read or after 7 days
-- [ ] Live updates through Supabase Realtime, with the isolation test extended to cover them
-- [ ] Notes, statuses and reading path ticks survive a reload and appear on a second device
-- [ ] Every page checked at phone and desktop width, in light and dark, with invented sample data
+- [x] Every "Claude" button creates a job and shows the prompt to copy
+- [x] Overdue scan shows a reminder and can queue the job (nothing runs by itself in version 1)
+- [x] Two clicks to delete notes, papers and researchers
+- [x] A PDF with under 300 words of text is refused with a clear message
+- [x] Paper text is deleted after 7 days (hourly clean-up in the database). Deleting it once read comes with the connector
+- [x] Live updates through Supabase Realtime, with the isolation test extended to cover them
+- [x] Notes, statuses and reading path ticks survive a reload and appear on a second device
+- [x] Every page checked at phone and desktop width, in light and dark, with invented sample data
+
+Checked by `tests/unit` and `tests/e2e` in a real browser against a real local Supabase.
 
 ## Phase 3: "Claude" rows, through the connector
 

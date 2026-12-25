@@ -123,3 +123,18 @@ details.box>summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44p
 .check.done{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:10px 0}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+
+/* Additions for this site */
+.top form{display:flex}.top button{background:transparent;color:var(--bandink);border-color:rgba(255,255,255,.35)}
+.top .tools{display:flex;gap:10px;align-items:center}.top .tools a{color:var(--bandink);font-size:14px}
+.top a:focus-visible,.top button:focus-visible,.top input:focus-visible,.hero a:focus-visible,.hero button:focus-visible,.bar button:focus-visible{outline-color:#ff8fa3}
+.prompt{border-left:4px solid var(--acc);padding:2px 0 2px 14px;margin:12px 0}.prompt p{margin:0 0 8px;font-weight:600}
+.queue{list-style:none;margin:0;padding:0 0 6px;width:100%;max-height:40vh;overflow-y:auto}
+.queue li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent);overflow-wrap:anywhere}
+.cmt,.item,.answer{overflow-wrap:anywhere}
+.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:8px;z-index:10;background:var(--bg);padding:10px 14px;border-radius:8px}
+.lead{font-family:"Newsreader Variable",Newsreader,Georgia,serif;font-size:22px!important;line-height:1.35;color:#fff!important;max-width:820px!important}
+.lbl{font-weight:600;font-size:14px;margin:12px 0 4px}
+.btn.hero-solid{background:#fff;color:#15171c;border-color:#fff}.btn.hero-line{color:#fff;border-color:#fff;background:transparent}
+.facts{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.top .brand{flex:1 1 0}.top .tools{order:1}.top .gq{order:2;flex:1 1 100%}.top .nav{order:3}}

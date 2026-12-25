@@ -1,0 +1,108 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { signOut } from "@/app/(auth)/actions";
+import { JobBar } from "@/components/claude";
+import { LibraryProvider, useKept, useLibrary } from "@/lib/library";
+import { APP_NAME } from "@/lib/app-name";
+
+const NAV = [
+  ["/guide", "Field guide"],
+  ["/theories", "Theories"],
+  ["/papers", "Papers"],
+  ["/researchers", "Researchers"],
+  ["/new-research", "New research"],
+  ["/notes", "Notes"],
+  ["/ask", "Ask Claude"],
+] as const;
+
+function Header() {
+  const path = usePathname();
+  const router = useRouter();
+  const { profile, radar } = useLibrary();
+  const [query, setQuery] = useKept("search", "");
+  const fresh = [...radar.values()].filter((x) => x.state === "new").length;
+
+  // The search box empties when the user leaves the results.
+  useEffect(() => {
+    if (path !== "/search") setQuery("");
+  }, [path, setQuery]);
+
+  return (
+    <header className="top">
+      <a className="skip" href="#content">
+        Skip to the page
+      </a>
+      <div className="wrap">
+        <div className="brand">
+          {APP_NAME}
+          {profile?.name ? <span className="fname">· {profile.name}</span> : null}
+        </div>
+        <input
+          className="gq"
+          type="search"
+          placeholder="Search everything"
+          aria-label="Search everything"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (path !== "/search" && e.target.value.trim()) router.push("/search");
+          }}
+        />
+        <div className="tools">
+          <Link href="/connect">Connect Claude</Link>
+          <form action={signOut}>
+            <button className="sm">Sign out</button>
+          </form>
+        </div>
+        <nav className="nav" aria-label="Main">
+          {NAV.map(([href, label]) => {
+            const on = path === href || path.startsWith(`${href}/`);
+            return (
+              <Link key={href} href={href} className={on ? "on" : undefined} aria-current={on ? "page" : undefined}>
+                {label}
+                {href === "/new-research" && fresh ? <b>{fresh}</b> : null}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function Main({ children }: { children: ReactNode }) {
+  const { offline, loaded } = useLibrary();
+  return (
+    <main id="content" tabIndex={-1} style={{ outline: "none" }}>
+      {offline ? (
+        <div className="wrap">
+          <div className="note" role="status">
+            Your library can’t be reached right now; what you see may be out of date.
+          </div>
+        </div>
+      ) : null}
+      {loaded ? (
+        children
+      ) : (
+        <div className="wrap">
+          <p className="mute" style={{ padding: "40px 0" }}>
+            Loading your library…
+          </p>
+        </div>
+      )}
+    </main>
+  );
+}
+
+export function Shell({ userId, email, children }: { userId: string; email: string; children: ReactNode }) {
+  return (
+    <LibraryProvider key={userId} userId={userId} email={email}>
+      <Header />
+      <JobBar />
+      <Main>{children}</Main>
+    </LibraryProvider>
+  );
+}
