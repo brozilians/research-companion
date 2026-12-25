@@ -43,7 +43,7 @@ Do not use `supabase config push`. The settings file in this repository is for l
 
 1. **URL configuration:** set the site URL to the same address as `NEXT_PUBLIC_SITE_URL`.
 2. **Sign-in with email:** on, with email confirmation on, and passwords of at least 8 characters.
-3. **Email templates:** paste `supabase/templates/confirmation.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". Without this, the links in the emails do not work.
+3. **Email templates:** nothing to do. The site works with Supabase's standard emails. Once you have your own email service, you may paste in `supabase/templates/confirmation.html` ("Confirm signup") and `recovery.html` ("Reset password"): those links also sign in on a different browser or device.
 4. **Sending email:** Supabase's built-in email is only for trying things out. It sends very few messages, and only to people in your Supabase team. Before anyone else signs up, connect an email service (SMTP).
 5. **OAuth server:** switch it on, set the authorization path to `/oauth/consent`, and allow dynamic client registration. This lets Claude connect. The consent page only accepts Claude and programs on the user's own computer. Supabase labelled this feature beta, so check its current status.
 

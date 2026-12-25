@@ -15,7 +15,7 @@ async function linkFor(email: string, subject: string): Promise<string> {
       link = String(mail.HTML).match(/href="([^"]+)"/)?.[1].replaceAll("&amp;", "&") ?? "";
       return link;
     })
-    .toContain("/auth/confirm?token_hash=");
+    .toContain("/auth/v1/verify?");
   return link;
 }
 
@@ -36,7 +36,7 @@ test("a new user can sign up, sign out, sign in and choose a new password", asyn
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator(".warn")).toContainText("Confirm your email first");
 
-  const confirm = await linkFor(email, "Confirm your email");
+  const confirm = await linkFor(email, "Confirm");
   await page.goto(confirm);
   await expect(page).toHaveURL("/guide");
 
@@ -66,10 +66,42 @@ test("a new user can sign up, sign out, sign in and choose a new password", asyn
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByRole("status")).toContainText("Check your email");
-  await page.goto(await linkFor(email, "Choose a new password"));
+  await page.goto(await linkFor(email, "Reset"));
   await page.getByLabel("Password").fill("second pass phrase 2");
   await page.getByRole("button", { name: "Save password" }).click();
   await expect(page).toHaveURL("/guide");
+
+  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  const user = data.users.find((u) => u.email === email);
+  if (user) await admin.auth.admin.deleteUser(user.id);
+});
+
+test("email links opened in another browser explain what to do", async ({ page, browser }) => {
+  const email = `other-${randomUUID().slice(0, 8)}@example.com`;
+  const password = "first pass phrase 1";
+  await page.goto("/sign-up");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status")).toContainText("Check your email");
+
+  const other = await browser.newPage();
+  await other.goto(await linkFor(email, "Confirm"));
+  await expect(other.getByRole("status")).toContainText("Your email link worked");
+  await other.getByLabel("Email").fill(email);
+  await other.getByLabel("Password").fill(password);
+  await other.getByRole("button", { name: "Sign in" }).click();
+  await expect(other).toHaveURL("/guide");
+
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send the link" }).click();
+  await expect(page.getByRole("status")).toContainText("Check your email");
+  const third = await browser.newPage();
+  await third.goto(await linkFor(email, "Reset"));
+  await expect(third.locator(".warn")).toContainText("same browser");
+  await other.close();
+  await third.close();
 
   const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const user = data.users.find((u) => u.email === email);

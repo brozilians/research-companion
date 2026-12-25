@@ -10,7 +10,12 @@ export async function GET(request: NextRequest) {
   const type = params.get("type") === "recovery" ? "recovery" : "email";
   const supabase = await createServerSupabase();
   let ok = false;
+  let problem = "link";
   if (token_hash) ok = !(await supabase.auth.verifyOtp({ token_hash, type })).error;
-  else if (code) ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
-  redirect(!ok ? "/sign-in?problem=link" : type === "recovery" ? "/account/new-password" : "/guide");
+  else if (code) {
+    ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
+    // The link itself was good, but it can only sign in the browser that asked for it.
+    if (!ok) problem = type === "recovery" ? "browser" : "confirmed";
+  }
+  redirect(!ok ? `/sign-in?problem=${problem}` : type === "recovery" ? "/account/new-password" : "/guide");
 }

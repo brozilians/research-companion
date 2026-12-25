@@ -32,11 +32,8 @@
       "enable_signup": true,
       "double_confirm_changes": true,
       "enable_confirmations": true,
-      "max_frequency": "1s",
-      "template": {
-        "confirmation": { "subject": "Confirm your email", "content_path": "./supabase/templates/confirmation.html" },
-        "recovery": { "subject": "Choose a new password", "content_path": "./supabase/templates/recovery.html" }
-      }
+      "max_frequency": "1s"
+      // No templates here: the hosted project sends Supabase's standard emails, so the tests use them too.
     },
     // The sign-in server used by the Claude connector
     "oauth_server": {

@@ -15,6 +15,16 @@ export default async function Page({ searchParams }: PageProps<"/sign-in">) {
           That link has expired or was already used. Sign in, or ask for a new link.
         </div>
       ) : null}
+      {problem === "confirmed" ? (
+        <div className="note" role="status">
+          Your email link worked. Sign in with your password.
+        </div>
+      ) : null}
+      {problem === "browser" ? (
+        <div className="warn" role="alert">
+          Open the link in the same browser where you asked for a new password. You may need to ask for a new link.
+        </div>
+      ) : null}
       {deleted ? (
         <div className="note" role="status">
           Your account and your library were deleted.

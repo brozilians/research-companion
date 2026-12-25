@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { UNREACHABLE } from "@/lib/app-name";
+import { siteUrl } from "@/lib/env";
 import { safePath } from "@/lib/safe-path";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -23,6 +24,8 @@ function explain(error: { name?: string; status?: number; code?: string; message
     case "over_email_send_rate_limit":
     case "over_request_rate_limit":
       return "Too many attempts. Wait a few minutes and try again.";
+    case "email_address_not_authorized":
+      return "This site cannot send email to that address yet. Ask its owner.";
     case "email_address_invalid":
     case "validation_failed":
       return "Enter a valid email address.";
@@ -36,7 +39,11 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const password = field(form, "password");
   if (password.length < 8) return { error: "Use at least 8 characters for the password.", email };
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: `${siteUrl()}/auth/confirm?type=email` },
+  });
   if (error) return { error: explain(error), email };
   if (data.session) redirect("/guide");
   return { sent: email };
@@ -59,7 +66,9 @@ export async function signOut() {
 export async function askForNewPassword(_: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").trim();
   const supabase = await createServerSupabase();
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteUrl()}/auth/confirm?type=recovery`,
+  });
   if (error) return { error: explain(error), email };
   return { sent: email };
 }
