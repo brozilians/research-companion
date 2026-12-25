@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "@/lib/env";
 
-const PUBLIC = ["/sign-in", "/sign-up", "/forgot-password", "/auth/confirm"];
+const PUBLIC = ["/sign-in", "/sign-up", "/forgot-password", "/auth/confirm", "/privacy"];
 
 /** Refreshes the session and sends signed-out visitors to the sign-in page. */
 export async function proxy(request: NextRequest) {

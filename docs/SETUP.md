@@ -6,22 +6,24 @@ Free plans are enough. Vercel's free plan is for non-commercial use only. A free
 
 Never paste a password or secret key into a chat, or into a file in this repository.
 
-## 1. Supabase
+## 1. Supabase: already done
 
-1. Create a project. Choose an **EU region**, such as Frankfurt. The region cannot be changed later. Keep the database password in a password manager.
-2. On your computer, in this folder:
+The project exists, in Frankfurt (EU), and its tables were created. **Skip this step, and do not run `supabase db push`:** the list of updates in that project uses other numbers than the files here, so it would try to create the tables again.
 
-   ```sh
-   npm install
-   npx supabase login
-   npx supabase link      # choose the project
-   npx supabase db push   # creates the tables and their protection
-   ```
+You only need two values from the dashboard, under **Project settings, API keys**: the project address and the **publishable** key. The app does not need the secret key. Leave it where it is.
 
-   If the tables were already created another way, `db push` would try to create them again. Run `npx supabase migration list` first. For each number that is only in the "remote" column, run `npx supabase migration repair --status reverted <number>`. For each number that is only in the "local" column and already in use, run `npx supabase migration repair --status applied <number>`. Repair only changes the list, not the tables. Then `db push` adds just what is new.
+New files in `supabase/migrations` have to be applied to the project, in order, before the matching version of the site goes online. The site needs all files up to `20261225000005_delete_account.sql`.
 
-   Do not use `supabase config push`. The settings file in this repository is for local tests.
-3. Under **Project settings, API keys**, copy the project address and the **publishable** key for step 2. The app does not need the secret key. Leave it where it is.
+<details>
+<summary>For a developer: a new project, or repairing the list</summary>
+
+For a new project: create it in an EU region (this cannot be changed later), then run `npx supabase login`, `npx supabase link` and `npx supabase db push`.
+
+To use `db push` with the existing project, first run `npx supabase migration list`. For each number that is only in the "remote" column, run `npx supabase migration repair --status reverted <number>`. For each number that is only in the "local" column and already in use, run `npx supabase migration repair --status applied <number>`. This changes the list, not the tables.
+
+Do not use `supabase config push`. The settings file in this repository is for local tests.
+
+</details>
 
 ## 2. Vercel
 
@@ -64,4 +66,6 @@ The connector then also works in Claude on your phone.
 
 ## Before other people use it
 
-Still to come in later phases: invite list, export of everything, account deletion, privacy notice and terms.
+- [ ] Connect an email service (part 3, step 4)
+- [ ] Complete the draft privacy notice at `/privacy`: fill in the parts in [brackets], have it checked by a legal expert, then remove the draft warning
+- [ ] Try "Download my data" and "Delete my account" once with a test account

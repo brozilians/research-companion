@@ -1,5 +1,6 @@
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { exportEverything } from "@/lib/export-all";
 import { admin, anonymous, dbUrl, newUser, removeUser, type TestUser } from "../local";
 
 /**
@@ -211,6 +212,64 @@ describe("uploaded text after 7 days", () => {
     expect(job).toEqual({ status: "failed", error: expect.stringContaining("Upload the PDF again") });
     // Text that has not expired stays.
     expect((await ben.client.from("paper_texts").select("id")).data).toHaveLength(1);
+  });
+});
+
+describe("deleting an account", () => {
+  const rowsOf = async (user: TestUser) =>
+    (await Promise.all([...ROWS.map((r) => r.table), ...READ_ONLY].map(async (t) => (await asAdmin(t).select("*").eq("user_id", user.id)).data as unknown[]))).flat();
+
+  it("removes every row of that user and nothing of anyone else", async () => {
+    const cleo = await newUser("cleo");
+    const mine: Record<string, string> = {};
+    for (const { table, make } of ROWS) mine[table] = (await from(cleo, table).insert(make(mine)).select().single()).data.id;
+    await cleo.client.rpc("register_request");
+    expect(await rowsOf(cleo)).toHaveLength(ROWS.length + 1);
+    const before = await rowsOf(ben);
+
+    expect((await cleo.client.rpc("delete_account")).error).toBeNull();
+    expect(await rowsOf(cleo)).toEqual([]);
+    expect((await admin.auth.admin.getUserById(cleo.id)).error?.status).toBe(404);
+    expect(await rowsOf(ben)).toEqual(before);
+    expect((await admin.auth.admin.getUserById(ben.id)).data.user?.id).toBe(ben.id);
+    // The old session is worth nothing afterwards.
+    expect((await from(cleo, "notes").insert({ target_type: "general", text: "ghost" })).error).not.toBeNull();
+    expect((await anonymous().auth.signInWithPassword(cleo)).error?.code).toBe("invalid_credentials");
+  });
+
+  it("is refused without a session or with a password entered long ago", async () => {
+    expect((await anonymous().rpc("delete_account")).error?.code).toBe("42501");
+    const asAna = async (claims: object) => {
+      await db.query("begin");
+      try {
+        await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: ana.id, role: "authenticated", ...claims })]);
+        await db.query("set local role authenticated");
+        await db.query("select public.delete_account()");
+        return "deleted";
+      } catch (e) {
+        return (e as Error).message;
+      } finally {
+        await db.query("rollback");
+      }
+    };
+    const now = Math.floor(Date.now() / 1000);
+    expect(await asAna({ amr: [{ method: "password", timestamp: now - 3600 }] })).toBe("Enter your password again.");
+    expect(await asAna({})).toBe("Enter your password again.");
+    expect(await asAna({ client_id: "app", amr: [{ method: "password", timestamp: now }] })).toBe("A connected app cannot delete an account.");
+    expect(await asAna({ amr: [{ method: "password", timestamp: now }] })).toBe("deleted"); // Rolled back.
+    expect((await admin.auth.admin.getUserById(ana.id)).data.user?.id).toBe(ana.id);
+  });
+});
+
+describe("export", () => {
+  it("holds everything of the user, from every table, and nothing of the other", async () => {
+    const all = (await exportEverything(ben.client, ben.email)) as Record<string, unknown>;
+    for (const table of [...ROWS.map((r) => r.table), ...READ_ONLY]) {
+      const { data } = await asAdmin(table).select("*").eq("user_id", ben.id);
+      expect((all[table] as unknown[]).length, table).toBe(data.length);
+      expect(data.length, table).toBeGreaterThan(0);
+    }
+    expect(JSON.stringify(all)).not.toContain(ana.id);
   });
 });
 

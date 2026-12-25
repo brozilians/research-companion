@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { admin, mailUrl } from "../local";
+import { readFile } from "node:fs/promises";
+import { admin, mailUrl, newUser } from "../local";
+import { fillLibrary, signIn } from "./helpers";
 
 /** Reads the link in the newest message sent to this address by the local mail catcher. */
 async function linkFor(email: string, subject: string): Promise<string> {
@@ -81,4 +83,40 @@ test("after signing in, only addresses inside the site are followed", async ({ p
   expect([safePath("//evil.example/x"), safePath("/\\evil.example"), safePath("https://evil.example"), safePath("/papers?a=1")]).toEqual([
     "/guide", "/guide", "/guide", "/papers?a=1",
   ]);
+});
+
+test("a user can download everything and then delete the account", async ({ page }) => {
+  const user = await newUser("leaving");
+  await fillLibrary(user);
+  await signIn(page, user, "/account");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download my data" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^research-library-\d{4}-\d\d-\d\d\.json$/);
+  const all = JSON.parse(await readFile(await file.path(), "utf8"));
+  expect(all.account.email).toBe(user.email);
+  expect([all.papers.length, all.theories.length, all.notes.length, all.guides.length]).toEqual([3, 1, 2, 1]);
+
+  await page.getByText("Delete my account and everything in it").click();
+  const button = page.getByRole("button", { name: "Delete my account for good" });
+  await page.getByLabel("Your password").fill("not my password");
+  await button.click(); // The box is not ticked, so the browser stops it.
+  await expect(page).toHaveURL("/account");
+  await page.getByLabel(/I understand/).check();
+  await button.click();
+  await expect(page.locator(".warn")).toHaveText("The password is not right. Nothing was deleted.");
+  expect((await admin.from("papers").select("id").eq("user_id", user.id)).data).toHaveLength(3);
+
+  await page.getByLabel(/I understand/).check();
+  await page.getByLabel("Your password").fill(user.password);
+  await button.click();
+  await expect(page.getByText("Your account and your library were deleted.")).toBeVisible();
+  expect((await admin.from("papers").select("id").eq("user_id", user.id)).data).toEqual([]);
+  expect((await admin.auth.admin.getUserById(user.id)).data.user).toBeNull();
+  await page.goto("/guide");
+  await expect(page).toHaveURL(/sign-in/);
+});
+
+test("the privacy notice opens without an account and says it is a draft", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.getByRole("link", { name: "Privacy notice" }).click();
+  await expect(page.locator(".warn")).toContainText("Draft.");
 });

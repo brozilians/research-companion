@@ -253,6 +253,8 @@ test("isolation through the connector: nothing of another user can be read or ch
       expect((await direct.from(t).delete().eq("user_id", user.id).select("id")).data, t).toEqual([]);
     }
     expect((await user.client.from("papers").select("id").eq("id", mine.full.id)).data).toHaveLength(1);
+    expect((await direct.rpc("delete_account")).error?.message).toBe("A connected app cannot delete an account.");
+    expect((await admin.auth.admin.getUserById(user.id)).data.user?.id).toBe(user.id);
   } finally {
     await removeUser(other);
   }

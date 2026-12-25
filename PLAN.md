@@ -49,8 +49,9 @@ tests/
 | `..._row_level_security.sql` | RLS on every table, `auth.uid() = user_id` policies, explicit grants, nothing for signed-out visitors |
 | `..._saving_and_upkeep.sql` | One-step saves for guide and theory, request limit, hourly removal of expired text, live updates |
 | `..._fix_guide_refresh.sql` | Refreshing an existing guide works; index for paper texts; note on the request counter |
+| `..._delete_account.sql` | A user can delete their own account and everything in it |
 
-The first three are in use on a hosted database. Never edit a migration that is in use: add a new one.
+Migrations that were pushed may be in use on the hosted database. Never edit one: add a new one.
 
 Choices beyond the spec's key fields:
 
@@ -151,9 +152,16 @@ Differences:
 - **A better summary is protected.** A new online reading that finds only the abstract does not replace a summary based on the full text.
 - **Theory groups and suggested questions** come from the user's own guide and focus.
 
+## Privacy items, built early because other researchers will use the site
+
+- [x] **Download everything:** one JSON file with every row the site keeps about the user
+- [x] **Delete account:** a tick, the password, and one button. It removes the account and the whole library at once
+- [x] Tested: another user's data is untouched, a connected app cannot delete an account, and an old session is not enough
+- [ ] **Privacy notice:** a draft is at `/privacy`. The owner has to fill in the parts in brackets and have it checked by a legal expert
+
 ## Later
 
-- Private trial (phase 4 of the spec): invite list, guided setup, export of everything, account deletion, privacy notice, feedback form
+- Private trial (phase 4 of the spec): invite list, guided setup, error logging without private content, feedback form
 - AI inside the site (phase 6), only if users ask for it
 
 There is no payments phase. The site is free for other researchers.
@@ -167,6 +175,7 @@ There is no payments phase. The site is free for other researchers.
 - **Sign-in is by email and password,** with email confirmation and a way to choose a new password.
 - **Only Claude, or a program on the user's own computer, can be connected.** Any other app is stopped on the consent page.
 - **Prompts start from the general wording** made for any field, not from the version tied to one thesis.
+- **Deleting an account runs inside the database** (`delete_account`), with raised rights and no input. It can only remove the person who is signed in, and only within 5 minutes of entering the password. This keeps the secret key out of the app.
 - **A theory can be removed,** with two clicks, because suggested theories are added with one.
 - **Names of private files** (`SPEC.md`, the reference page) stay out of git because the repository is public.
 

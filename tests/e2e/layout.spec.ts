@@ -10,7 +10,7 @@ for (const [device, viewport] of [["phone", { width: 390, height: 844 }], ["desk
     const pages: Record<string, string> = {
       guide: "/guide", theories: "/theories", theory: `/theories/${made.theory.slug}`, papers: "/papers", paper: `/papers/${made.full.id}`,
       "paper-abstract": `/papers/${made.abstract.id}`, "paper-waiting": `/papers/${made.unread.id}`, researchers: "/researchers", researcher: `/researchers/${made.researcher.id}`,
-      "new-research": "/new-research", notes: "/notes", ask: "/ask", search: "/search", connect: "/connect",
+      "new-research": "/new-research", notes: "/notes", ask: "/ask", search: "/search", connect: "/connect", account: "/account", privacy: "/privacy",
     };
     const problems: string[] = [];
     page.on("pageerror", (e) => problems.push(String(e)));
@@ -28,6 +28,15 @@ for (const [device, viewport] of [["phone", { width: 390, height: 844 }], ["desk
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} on ${device}`).toBeLessThanOrEqual(0);
+        const overlap = await page.evaluate(() => {
+          const boxes = [...document.querySelectorAll(".top .brand, .top .tools a, .top .tools button")].filter((e) => e.getClientRects().length).map((e) => {
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            return range.getBoundingClientRect();
+          });
+          return boxes.some((a, i) => boxes.slice(i + 1).some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+        });
+        expect(overlap, `header of ${name} on ${device}`).toBe(false);
         const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
         expect(background).toBe(colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(20, 16, 23)");
         await page.screenshot({ path: `.test/screens/${name}-${device}-${colorScheme}.png`, fullPage: true });

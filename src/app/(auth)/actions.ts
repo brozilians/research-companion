@@ -72,3 +72,18 @@ export async function setNewPassword(_: FormState, form: FormData): Promise<Form
   if (error) return { error: explain(error) };
   redirect("/guide");
 }
+
+/** Deletes the account of the person who is signed in. The database checks again that the password was just entered. */
+export async function deleteAccount(_: FormState, form: FormData): Promise<FormState> {
+  if (form.get("sure") !== "on") return { error: "Tick the box first." };
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.auth.getClaims();
+  const email = data?.claims.email;
+  if (!email) redirect("/sign-in");
+  const { error } = await supabase.auth.signInWithPassword({ email, password: field(form, "password") });
+  if (error) return { error: error.code === "invalid_credentials" ? "The password is not right. Nothing was deleted." : explain(error) };
+  const gone = await supabase.rpc("delete_account");
+  if (gone.error) return { error: "Your account could not be deleted. Nothing was changed. Try again in a moment." };
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/sign-in?deleted=1");
+}

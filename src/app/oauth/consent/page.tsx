@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import AuthLayout from "@/app/(auth)/layout";
 import { isTrustedReturn } from "@/connector/auth";
+import { PlainPage } from "@/components/plain-page";
 import { APP_NAME } from "@/lib/app-name";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { decide } from "./actions";
@@ -9,12 +9,12 @@ import { decide } from "./actions";
 export const metadata: Metadata = { title: "Connect Claude" };
 
 const Problem = ({ children }: { children: React.ReactNode }) => (
-  <AuthLayout>
+  <PlainPage>
     <h1>Connect Claude</h1>
     <div className="warn" role="alert">
       {children}
     </div>
-  </AuthLayout>
+  </PlainPage>
 );
 
 export default async function Page({ searchParams }: PageProps<"/oauth/consent">) {
@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: PageProps<"/oauth/consent">
 
   const local = new URL(data.redirect_uri).protocol === "http:";
   return (
-    <AuthLayout>
+    <PlainPage>
       <h1>Let Claude use your library?</h1>
       <p>
         {local ? (
@@ -70,6 +70,6 @@ export default async function Page({ searchParams }: PageProps<"/oauth/consent">
           </button>
         </div>
       </form>
-    </AuthLayout>
+    </PlainPage>
   );
 }

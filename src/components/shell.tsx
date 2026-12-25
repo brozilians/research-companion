@@ -52,7 +52,10 @@ function Header() {
           }}
         />
         <div className="tools">
-          <Link href="/connect">Connect Claude</Link>
+          <Link className="wide-only" href="/connect">
+            Connect Claude
+          </Link>
+          <Link href="/account">Account</Link>
           <form action={signOut}>
             <button className="sm">Sign out</button>
           </form>

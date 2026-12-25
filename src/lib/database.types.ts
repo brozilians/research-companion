@@ -177,7 +177,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "json_fits":
+            "delete_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"json_fits":
 { Args: { "max_chars": number,"value": Json }; Returns: boolean
                            },
 "register_request":
