@@ -1,0 +1,16 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+.vercel/
+.env*
+!.env.example
+# Contains wording from the owner's own research. See reference/README.md
+reference/*.html
+# Private planning document, not approved for publishing
+SPEC.md
+supabase/.temp/
+supabase/.branches/
+.test/

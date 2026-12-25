@@ -1,0 +1,72 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { safePath } from "@/lib/safe-path";
+import { createServerSupabase } from "@/lib/supabase/server";
+
+export type FormState = { error?: string; sent?: string; email?: string };
+
+const field = (form: FormData, name: string) => String(form.get(name) ?? "");
+
+function explain(error: { code?: string; message: string }): string {
+  switch (error.code) {
+    case "invalid_credentials":
+      return "The email or password is not right.";
+    case "email_not_confirmed":
+      return "Confirm your email first. The link is in the message we sent you.";
+    case "weak_password":
+      return "Choose a longer or less common password.";
+    case "same_password":
+      return "Choose a password that is different from the old one.";
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return "Too many attempts. Wait a few minutes and try again.";
+    case "email_address_invalid":
+    case "validation_failed":
+      return "Enter a valid email address.";
+    default:
+      return "Something went wrong. Try again in a moment.";
+  }
+}
+
+export async function signUp(_: FormState, form: FormData): Promise<FormState> {
+  const email = field(form, "email").trim();
+  const password = field(form, "password");
+  if (password.length < 8) return { error: "Use at least 8 characters for the password.", email };
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) return { error: explain(error), email };
+  if (data.session) redirect("/guide");
+  return { sent: email };
+}
+
+export async function signIn(_: FormState, form: FormData): Promise<FormState> {
+  const email = field(form, "email").trim();
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.signInWithPassword({ email, password: field(form, "password") });
+  if (error) return { error: explain(error), email };
+  redirect(safePath(field(form, "next")));
+}
+
+export async function signOut() {
+  const supabase = await createServerSupabase();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/sign-in");
+}
+
+export async function askForNewPassword(_: FormState, form: FormData): Promise<FormState> {
+  const email = field(form, "email").trim();
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  if (error) return { error: explain(error), email };
+  return { sent: email };
+}
+
+export async function setNewPassword(_: FormState, form: FormData): Promise<FormState> {
+  const password = field(form, "password");
+  if (password.length < 8) return { error: "Use at least 8 characters for the password." };
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: explain(error) };
+  redirect("/guide");
+}

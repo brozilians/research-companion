@@ -1,0 +1,84 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { admin, mailUrl } from "../local";
+
+/** Reads the link in the newest message sent to this address by the local mail catcher. */
+async function linkFor(email: string, subject: string): Promise<string> {
+  let link = "";
+  await expect
+    .poll(async () => {
+      const found = await (await fetch(`${mailUrl}/api/v1/search?query=${encodeURIComponent(`to:${email} subject:"${subject}"`)}`)).json();
+      if (!found.messages?.length) return "";
+      const mail = await (await fetch(`${mailUrl}/api/v1/message/${found.messages[0].ID}`)).json();
+      link = String(mail.HTML).match(/href="([^"]+)"/)?.[1].replaceAll("&amp;", "&") ?? "";
+      return link;
+    })
+    .toContain("/auth/confirm?token_hash=");
+  return link;
+}
+
+test("a new user can sign up, sign out, sign in and choose a new password", async ({ page }) => {
+  const email = `new-${randomUUID().slice(0, 8)}@example.com`;
+  const password = "first pass phrase 1";
+
+  await page.goto("/sign-up");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status")).toContainText("Check your email");
+
+  // Not confirmed yet, so signing in is refused.
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator(".warn")).toContainText("Confirm your email first");
+
+  const confirm = await linkFor(email, "Confirm your email");
+  await page.goto(confirm);
+  await expect(page).toHaveURL("/guide");
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
+  await page.goto("/guide");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fguide$/);
+
+  // A used link does not work twice.
+  await page.goto(confirm);
+  await expect(page.locator(".warn")).toContainText("expired or was already used");
+
+  await page.goto("/sign-in?next=/guide");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("not the password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator(".warn")).toContainText("not right");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL("/guide");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
+
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send the link" }).click();
+  await expect(page.getByRole("status")).toContainText("Check your email");
+  await page.goto(await linkFor(email, "Choose a new password"));
+  await page.getByLabel("Password").fill("second pass phrase 2");
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(page).toHaveURL("/guide");
+
+  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  const user = data.users.find((u) => u.email === email);
+  if (user) await admin.auth.admin.deleteUser(user.id);
+});
+
+test("after signing in, only addresses inside the site are followed", async ({ page }) => {
+  await page.goto("/sign-in?next=//evil.example/x");
+  await expect(page.locator("input[name=next]")).toHaveValue("//evil.example/x");
+  const { safePath } = await import("../../src/lib/safe-path");
+  expect([safePath("//evil.example/x"), safePath("/\\evil.example"), safePath("https://evil.example"), safePath("/papers?a=1")]).toEqual([
+    "/guide", "/guide", "/guide", "/papers?a=1",
+  ]);
+});

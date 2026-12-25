@@ -1,0 +1,162 @@
+import { Client } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { admin, anonymous, dbUrl, newUser, removeUser, type TestUser } from "../local";
+
+/**
+ * The first release condition: two signed-in users, and neither can read or change the other's rows.
+ * The list of tables comes from the database, so a new table without a test row here fails the suite.
+ */
+
+// One valid row per table. Parents come first. `edit` is a change the owner may make.
+type Row = Record<string, unknown>;
+const ROWS: { table: string; make: (ids: Record<string, string>) => Row; edit: Row }[] = [
+  { table: "profiles", make: () => ({ name: "Field" }), edit: { name: "Changed" } },
+  { table: "guides", make: () => ({ content: { overview: "o" } }), edit: { content: { overview: "changed" } } },
+  { table: "theories", make: () => ({ slug: "t", name: "Theory" }), edit: { name: "Changed" } },
+  { table: "theory_versions", make: (i) => ({ theory_id: i.theories, content: { a: 1 } }), edit: { content: { a: 2 } } },
+  { table: "papers", make: () => ({ title: "Paper", doi: "10.1000/same" }), edit: { title: "Changed" } },
+  { table: "paper_texts", make: (i) => ({ paper_id: i.papers, part: 1, part_count: 1, text: "secret", source: "paste" }), edit: { text: "changed" } },
+  { table: "researchers", make: () => ({ name: "Person" }), edit: { name: "Changed" } },
+  { table: "radar_items", make: () => ({ title: "Item" }), edit: { title: "Changed" } },
+  { table: "notes", make: (i) => ({ target_type: "paper", target_id: i.papers, text: "private" }), edit: { text: "changed" } },
+  { table: "jobs", make: (i) => ({ kind: "read_paper", target_type: "paper", target_id: i.papers }), edit: { status: "cancelled" } },
+];
+// Written only by a database function, so users have no row to insert.
+const READ_ONLY = ["request_counts"];
+
+let ana: TestUser, ben: TestUser;
+const ids = { ana: {} as Record<string, string>, ben: {} as Record<string, string> };
+const db = new Client({ connectionString: dbUrl });
+// The table name varies, so the typed client is loosened here.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const from = (user: { client: unknown }, table: string) => (user.client as any).from(table);
+const asAdmin = (table: string) => from({ client: admin }, table);
+
+beforeAll(async () => {
+  await db.connect();
+  [ana, ben] = await Promise.all([newUser("ana"), newUser("ben")]);
+  for (const [user, mine] of [[ana, ids.ana], [ben, ids.ben]] as const) {
+    for (const { table, make } of ROWS) {
+      const { data, error } = await from(user, table).insert(make(mine)).select().single();
+      if (error) throw new Error(`${table}: ${error.message}`);
+      expect(data.user_id).toBe(user.id);
+      mine[table] = data.id;
+    }
+    expect((await user.client.rpc("register_request")).data).toBe(true);
+  }
+});
+afterAll(async () => {
+  await db.end();
+  await Promise.all([removeUser(ana), removeUser(ben)]);
+});
+
+describe("every table", () => {
+  it("is covered by this test and has Row Level Security on", async () => {
+    const { rows } = await db.query(
+      "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p', 'v', 'm', 'f') order by 1",
+    );
+    expect(rows.map((r) => r.relname)).toEqual([...ROWS.map((r) => r.table), ...READ_ONLY].sort());
+    expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
+  });
+
+  it("only has policies that check auth.uid() = user_id, or that restrict further", async () => {
+    const { rows } = await db.query("select tablename, policyname, permissive, qual, with_check from pg_policies where schemaname = 'public'");
+    expect(rows.length).toBeGreaterThan(40);
+    for (const r of rows.filter((x) => x.permissive === "PERMISSIVE")) {
+      for (const rule of [r.qual, r.with_check].filter(Boolean)) {
+        expect(rule, `${r.tablename}: ${r.policyname}`).toMatch(/^\(\( SELECT auth\.uid\(\) AS uid\) = user_id\)$/);
+      }
+    }
+  });
+});
+
+describe.each(["ana", "ben"] as const)("signed in as %s", (me) => {
+  const users = () => (me === "ana" ? { self: ana, other: ben, mine: ids.ana, theirs: ids.ben } : { self: ben, other: ana, mine: ids.ben, theirs: ids.ana });
+
+  it.each([...ROWS.map((r) => r.table), ...READ_ONLY])("reads only own rows in %s", async (table) => {
+    const { self, other } = users();
+    const all = await from(self, table).select("*");
+    expect(all.error).toBeNull();
+    expect(all.data).toHaveLength(1);
+    expect(all.data[0].user_id).toBe(self.id);
+    const direct = await from(self, table).select("*").eq("user_id", other.id);
+    expect(direct.data).toEqual([]);
+  });
+
+  it.each(ROWS)("cannot change, delete or take over the other's row in $table", async ({ table, edit }) => {
+    const { self, other, theirs } = users();
+    const before = (await asAdmin(table).select("*").eq("id", theirs[table]).single()).data;
+    expect((await from(self, table).update(edit).eq("id", theirs[table]).select()).data).toEqual([]);
+    expect((await from(self, table).update({ user_id: self.id }).eq("id", theirs[table]).select()).data).toEqual([]);
+    expect((await from(self, table).delete().eq("id", theirs[table]).select()).data).toEqual([]);
+    const after = (await asAdmin(table).select("*").eq("id", theirs[table]).single()).data;
+    expect(after).toEqual(before);
+    expect(after.user_id).toBe(other.id);
+  });
+
+  it.each(ROWS)("cannot add a row for the other, or hand a row over, in $table", async ({ table, make }) => {
+    const { self, other, mine } = users();
+    const count = async () => (await asAdmin(table).select("id", { count: "exact", head: true }).eq("user_id", other.id)).count;
+    const before = await count();
+    expect((await from(self, table).insert({ ...make(mine), user_id: other.id })).error?.code).toBe("42501");
+    expect((await from(self, table).update({ user_id: other.id }).eq("id", mine[table])).error?.code).toBe("42501");
+    expect(await count()).toBe(before);
+  });
+
+  it("cannot attach text or a version to the other's paper or theory", async () => {
+    const { self, theirs } = users();
+    const text = await from(self, "paper_texts").insert({ paper_id: theirs.papers, part: 2, part_count: 2, text: "x", source: "paste" });
+    const version = await from(self, "theory_versions").insert({ theory_id: theirs.theories, content: {} });
+    expect(text.error?.code).toBe("23503");
+    expect(version.error?.code).toBe("23503");
+  });
+
+  it("cannot reach the other's rows through the database functions", async () => {
+    const { self, theirs } = users();
+    const before = (await admin.from("theories").select("*").eq("id", theirs.theories).single()).data;
+    const { error } = await self.client.rpc("save_theory", { theory: theirs.theories, new_content: { hacked: true }, new_sources: [], new_name: "x", new_role: "x" });
+    expect(error?.message).toContain("not in the library");
+    expect((await admin.from("theories").select("*").eq("id", theirs.theories).single()).data).toEqual(before);
+    expect((await from(self, "request_counts").update({ requests: 0 }).neq("requests", -1)).error?.code).toBe("42501");
+  });
+
+  it("can still change its own rows", async () => {
+    const { self, mine } = users();
+    for (const { table, edit } of ROWS) {
+      const { data, error } = await from(self, table).update(edit).eq("id", mine[table]).select();
+      expect(error, table).toBeNull();
+      expect(data, table).toHaveLength(1);
+    }
+  });
+});
+
+describe("live updates", () => {
+  it("reach the owner and nobody else", async () => {
+    const heard: Record<string, string[]> = { ana: [], ben: [] };
+    const listen = (user: TestUser, name: string) =>
+      new Promise<void>((ready, fail) => {
+        user.client.realtime.setAuth(user.token);
+        user.client
+          .channel(`test-${name}`)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "notes" }, (m) => heard[name].push((m.new as { text?: string }).text ?? ""))
+          .on("system", {}, (m: { status?: string; message?: string }) => (m.status === "ok" ? ready() : fail(new Error(m.message))))
+          .subscribe();
+      });
+    await Promise.all([listen(ana, "ana"), listen(ben, "ben")]);
+    // Ben writes last. Once Ben's own message has arrived, Ana's earlier one had its chance to leak too.
+    await ana.client.from("notes").insert({ target_type: "general", text: "from ana" });
+    await ben.client.from("notes").insert({ target_type: "general", text: "from ben" });
+    await expect.poll(() => [heard.ana.length, heard.ben.length], { timeout: 15000 }).toEqual([1, 1]);
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(heard).toEqual({ ana: ["from ana"], ben: ["from ben"] });
+    await Promise.all([ana.client.removeAllChannels(), ben.client.removeAllChannels()]);
+  });
+});
+
+describe("signed out", () => {
+  it.each([...ROWS.map((r) => r.table), ...READ_ONLY])("cannot read %s", async (table) => {
+    const { data, error } = await from({ client: anonymous() }, table).select("*");
+    expect(data).toBeNull();
+    expect(error?.code).toBe("42501");
+  });
+});
