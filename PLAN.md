@@ -5,15 +5,16 @@ Source of truth: `SPEC.md`. Reference app: `reference/companion.html`. Both are 
 
 ## How it fits together
 
-- One Next.js app (App Router, TypeScript) on Vercel serves the site and, from Phase 3, the connector at `/mcp`.
+- One Next.js app (App Router, TypeScript) on Vercel serves the site and the connector at `/mcp`.
 - Supabase holds accounts and data. Every request runs with the signed-in user's own token, so the database enforces who sees what.
-- The service key is not used anywhere in the app in Phase 1. Only the local tests use one, to create and remove test users.
+- The service key is not used anywhere in the app. Only the local tests use one, to create and remove test users.
 - AI and paper text is always rendered as plain text. Only `https` links are clickable.
 
 ## Folder structure
 
 ```text
 PLAN.md, README.md
+docs/SETUP.md              how to put it online
 reference/                 the companion page, local only
 supabase/
   config.jsonc             local Supabase settings
@@ -28,12 +29,15 @@ src/
     (auth)/                sign up, sign in, forgotten password
     auth/confirm/          links in emails
     (library)/             the signed-in pages
-    mcp/                   Phase 3
-  prompts/                 Phase 3: versioned prompts
+    mcp/                   the connector
+    oauth/consent/         where a user allows Claude
+    .well-known/           tells Claude where to sign in
+  connector/               the 14 actions and the token check
+  prompts/v1/              the instructions for each job
 tests/
   unit/                    matching, splitting, export and saved shapes
   isolation/               two-user database test
-  e2e/                     every page in a real browser
+  e2e/                     every page and the connector, in a real browser
   sample.ts                invented content; never real papers or people
 ```
 
@@ -63,7 +67,7 @@ Choices beyond the spec's key fields:
 - [x] Next.js with TypeScript and Supabase
 - [x] All ten tables, with Row Level Security on each
 - [x] A new user can sign up, sign in and sign out (real browser, with email confirmation and password reset)
-- [x] The isolation test passes: 82 checks, including live updates. The connector side comes with Phase 3
+- [x] The isolation test passes, including live updates. The connector side is in Phase 3
 
 ## Phase 2: The library without AI
 
@@ -95,7 +99,7 @@ Also in Phase 2:
 - [x] Overdue scan shows a reminder and can queue the job (nothing runs by itself in version 1)
 - [x] Two clicks to delete notes, papers and researchers
 - [x] A PDF with under 300 words of text is refused with a clear message
-- [x] Paper text is deleted after 7 days (hourly clean-up in the database). Deleting it once read comes with the connector
+- [x] Paper text is deleted once read, or after 7 days (hourly clean-up in the database)
 - [x] Live updates through Supabase Realtime, with the isolation test extended to cover them
 - [x] Notes, statuses and reading path ticks survive a reload and appear on a second device
 - [x] Every page checked at phone and desktop width, in light and dark, with invented sample data
@@ -104,15 +108,45 @@ Checked by `tests/unit` and `tests/e2e` in a real browser against a real local S
 
 ## Phase 3: "Claude" rows, through the connector
 
-- [ ] Build or refresh guide
-- [ ] Add or rewrite a theory
-- [ ] Read a paper online
-- [ ] Read an uploaded PDF or pasted text (the summary)
-- [ ] Similar papers
-- [ ] Researcher profile
-- [ ] Scan for new research
-- [ ] Ask Claude, with answers saved as notes
-- [ ] Connector side of the isolation test
+- [x] **Build or refresh guide:** keeps theories and notes, saves the previous version for undo
+- [x] **Add or rewrite a theory:** full study page, with a copy of the old one kept
+- [x] **Read a paper online:** "full" needs the https link where the full text was read
+- [x] **Read an uploaded PDF or pasted text:** "full" only after every part was fetched; the text is then deleted
+- [x] **Similar papers**
+- [x] **Researcher profile**
+- [x] **Scan for new research:** since the last scan, skipping known titles
+- [x] **Ask Claude:** one paper, one theory or the whole field, with answers saved as notes
+- [x] Prompts moved to `src/prompts/v1`, with the user's own focus in place of anything about one field
+- [x] Every save is checked against a schema. Invalid work is refused with the fields to correct, and the old work stays
+- [x] Sign-in through Supabase (OAuth with PKCE), a consent page that only accepts Claude or the user's own computer, and token refresh
+- [x] Connector side of the isolation test, including the connector's token used straight against the database
+- [x] Limit of 120 connector requests a minute per user, and a size limit on every request and saved item
+- [x] Tested with the official MCP client and the MCP Inspector
+- [ ] **Not tested yet, because it needs the site online:** adding the connector in the real Claude, on the web and on a phone, and real papers read by Claude
+
+## What the companion does, and where it is now
+
+| In the companion | Here |
+| --- | --- |
+| Focus form, guide with eight tabs, progress counts, next steps | The same pages |
+| Build, refresh and undo the guide | Refresh queues a job; undo works at once |
+| Theories: groups, search, compare, study page, understanding, add, rewrite | The same, plus one-click adding of suggested theories, and removing a theory |
+| Papers: add one or many, filters, search, read, read all, read again, my status, delete | The same; reading is a job for Claude |
+| PDF or pasted text | The same. Text up to 1.8 million characters is read whole; the companion cut it at 150,000 |
+| Similar papers, references to follow, "Add and read" everywhere | The same |
+| Researchers: follow, profile, profile all, update, unfollow | The same |
+| New research: scan, add, dismiss, restore | The same |
+| Notes, global search, copy reference, copy summary, copy library as a table | The same |
+| Ask about a paper, a theory or the field | A question is queued, answered in Claude, and saved here |
+
+Differences:
+
+- **Nothing runs by itself.** An overdue scan shows a reminder. The user pastes a prompt in Claude.
+- **No writing live on the page.** Work appears once it is saved. Until then the page says "Waiting for Claude" or that Claude is working on it.
+- **Follow-up questions** happen in the chat with Claude. The "Also search the web" tick box is gone, because web search is switched on in Claude itself.
+- **"Stop"** is now "Remove" next to each waiting job.
+- **A better summary is protected.** A new online reading that finds only the abstract does not replace a summary based on the full text.
+- **Theory groups and suggested questions** come from the user's own guide and focus.
 
 Phases 4 to 6 follow `SPEC.md`: private trial, payments, AI inside the site.
 

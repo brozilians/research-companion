@@ -117,10 +117,13 @@ function useLibraryState(userId: string) {
         else put(table, [m.new as { id: string; updated_at: string }]);
       });
     }
-    // Load after listening has started, so nothing saved in between is missed. This also runs again after a dropped connection.
-    channel.subscribe((status) => {
-      if (status === "SUBSCRIBED") void reload();
-    });
+    // Load again once listening has really started, so nothing saved in between is missed.
+    // This also runs after a dropped connection comes back.
+    channel
+      .on("system", {}, (m: { status?: string }) => {
+        if (m.status === "ok") void reload();
+      })
+      .subscribe();
     // Do not wait for the live connection to show the library.
     const first = setTimeout(() => void reload(), 0);
     const refresh = () => {
@@ -135,6 +138,16 @@ function useLibraryState(userId: string) {
       void supabase.removeChannel(channel);
     };
   }, [drop, put, reload, supabase, userId]);
+
+  // While work is waiting for Claude, also look now and then, in case the live connection is blocked or down.
+  const waiting = [...data.jobs.values()].some((j) => j.status === "waiting");
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible" && Date.now() - lastLoad.current > 15_000) void reload();
+    }, 20_000);
+    return () => clearInterval(timer);
+  }, [reload, waiting]);
 
   const actions = useMemo(() => {
     /** Runs a save, puts the saved rows on the page, and shows a message if it failed. */

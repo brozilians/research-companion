@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useKept, useLibrary, type NoteTarget } from "@/lib/library";
 import type { NoteRow } from "@/lib/model";
 import { formatDate } from "@/lib/text";
-import { ConfirmButton } from "@/components/ui";
+import { ConfirmButton, CopyButton } from "@/components/ui";
 
 export const isOn = (n: NoteRow, target: NoteTarget) => n.target_type === target.type && n.target_id === ("id" in target ? target.id : null);
 
@@ -43,7 +43,12 @@ export function NoteItem({ note, label }: { note: NoteRow; label?: boolean }) {
         {note.author === "claude" ? " · answer saved from Claude" : ""} ·{" "}
         <ConfirmButton ask="Click again to delete" onConfirm={() => actions.deleteNote(note.id)}>
           Delete
-        </ConfirmButton>
+        </ConfirmButton>{" "}
+        {note.author === "claude" ? (
+          <CopyButton className="sm ghost" text={note.text}>
+            Copy
+          </CopyButton>
+        ) : null}
       </div>
     </div>
   );

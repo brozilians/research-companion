@@ -310,3 +310,13 @@ test("researchers, new research, notes, questions and search", async ({ page, us
   await page.locator(".queue li").first().getByRole("button").click();
   await expect(page.locator(".queue li")).toHaveCount(3);
 });
+
+test("saved work still appears when the live connection is blocked", async ({ page, user }) => {
+  const made = await fillLibrary(user);
+  await user.client.from("jobs").insert({ kind: "read_paper", target_type: "paper", target_id: made.unread.id });
+  await page.routeWebSocket(/realtime/, (ws) => ws.close());
+  await signIn(page, user, `/papers/${made.unread.id}`);
+  await expect(page.locator(".hero .badge")).toHaveText("Waiting for Claude");
+  await user.client.from("papers").update({ title: "Saved while the connection was down" }).eq("id", made.unread.id);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Saved while the connection was down", { timeout: 30_000 });
+});

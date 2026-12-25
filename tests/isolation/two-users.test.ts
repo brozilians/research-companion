@@ -153,6 +153,26 @@ describe("live updates", () => {
   });
 });
 
+describe("uploaded text after 7 days", () => {
+  it("is removed, and the waiting job says why", async () => {
+    const { data: paper } = await ana.client.from("papers").insert({ title: "Old upload" }).select().single();
+    const text = { paper_id: paper!.id, part_count: 1, text: "x", source: "paste" };
+    const tooLong = await ana.client.from("paper_texts").insert({ ...text, part: 1, expires_at: new Date(Date.now() + 30 * 864e5).toISOString() });
+    expect(tooLong.error?.code).toBe("23514");
+    await ana.client.from("paper_texts").insert({ ...text, part: 1 });
+    await ana.client.from("jobs").insert({ kind: "read_text", target_type: "paper", target_id: paper!.id });
+    await db.query("update public.paper_texts set expires_at = now() - interval '1 minute' where paper_id = $1", [paper!.id]);
+    const { rows } = await db.query("select command, active from cron.job where jobname = 'remove-expired-paper-texts'");
+    expect(rows).toEqual([{ command: "select private.remove_expired_texts()", active: true }]);
+    await db.query(rows[0].command);
+    expect((await ana.client.from("paper_texts").select("id").eq("paper_id", paper!.id)).data).toEqual([]);
+    const { data: job } = await ana.client.from("jobs").select("status, error").eq("target_id", paper!.id).single();
+    expect(job).toEqual({ status: "failed", error: expect.stringContaining("Upload the PDF again") });
+    // Text that has not expired stays.
+    expect((await ben.client.from("paper_texts").select("id")).data).toHaveLength(1);
+  });
+});
+
 describe("signed out", () => {
   it.each([...ROWS.map((r) => r.table), ...READ_ONLY])("cannot read %s", async (table) => {
     const { data, error } = await from({ client: anonymous() }, table).select("*");

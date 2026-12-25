@@ -26,4 +26,4 @@ npm run test:isolation            # two users, neither can reach the other's row
 npm run build && npm run test:e2e # real browser
 ```
 
-`PLAN.md` lists what is built and what is left.
+`PLAN.md` lists what is built and what is left. `docs/SETUP.md` explains how to put it online.

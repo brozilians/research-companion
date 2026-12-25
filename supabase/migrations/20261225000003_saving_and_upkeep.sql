@@ -14,11 +14,8 @@ begin
   end if;
   insert into public.guides (user_id, content, sources, saved_at, is_previous)
     select user_id, content, sources, saved_at, true from public.guides where id = current_id
-    on conflict on constraint guides_one_of_each do nothing;
-  if not found then
-    update public.guides p set content = c.content, sources = c.sources, saved_at = c.saved_at
-      from public.guides c where c.id = current_id and p.user_id = me and p.is_previous;
-  end if;
+    on conflict (user_id, is_previous) do update
+      set content = excluded.content, sources = excluded.sources, saved_at = excluded.saved_at;
   update public.guides set content = new_content, sources = new_sources, saved_at = now() where id = current_id;
   return current_id;
 end $$;
