@@ -97,6 +97,9 @@ export function ConnectView() {
             </p>
             <div className="note">
               <b>You do not need a paid API key.</b> Claude makes a free key for your own task in the steps below. It uses your normal Claude plan.
+              <br />
+              <b>Do this part on a computer, in the browser.</b> The Claude app on a phone does not show the API trigger. Afterwards it works from your
+              phone too.
             </div>
             <Status done={autoStart} yes="On" no="Off" />
             {autoStart ? <TaskOn /> : <TaskSetup />}
