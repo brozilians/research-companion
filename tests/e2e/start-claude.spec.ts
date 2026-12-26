@@ -51,3 +51,15 @@ test("the setup page saves the task, and asking for work then starts Claude", as
   await page.waitForTimeout(2500);
   expect(await starts(task)).toBe(2);
 });
+
+test("on Android the setup links open the browser and not the Claude app", async ({ browser, user }) => {
+  const phone = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile", viewport: { width: 360, height: 740 } });
+  const page = await phone.newPage();
+  await signIn(page, user, "/connect");
+  await expect(page.getByRole("link", { name: "Claude’s scheduled tasks" })).toHaveAttribute(
+    "href",
+    "intent://claude.ai/code/routines#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fclaude.ai%2Fcode%2Froutines;end",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await phone.close();
+});

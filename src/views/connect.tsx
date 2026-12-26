@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { saveTask } from "@/app/(library)/claude-actions";
 import { PromptToCopy } from "@/components/claude";
 import { ConfirmButton, CopyButton, Ext, Hero } from "@/components/ui";
@@ -12,6 +12,24 @@ import { useLibrary } from "@/lib/library";
 
 const CONNECTORS = "https://claude.ai/customize/connectors";
 const TASKS = "https://claude.ai/code/routines";
+
+/** On Android the Claude app takes over links to claude.ai, but it lacks some settings. This opens Chrome instead. */
+const inBrowser = (url: string) =>
+  /Android/i.test(navigator.userAgent)
+    ? `intent://${url.slice("https://".length)}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`
+    : url;
+
+function BrowserLink({ url, children }: { url: string; children: ReactNode }) {
+  const href = inBrowser(url);
+  return (
+    <>
+      <a className="btn sm" href={href} target={href === url ? "_blank" : undefined} rel="noopener noreferrer">
+        {children}
+      </a>{" "}
+      <CopyButton text={url}>Copy link</CopyButton>
+    </>
+  );
+}
 
 function Status({ done, yes, no }: { done: boolean; yes: string; no: string }) {
   return (
@@ -51,9 +69,7 @@ export function ConnectView() {
           </li>
           <li>
             Open{" "}
-            <Ext className="btn sm" href={CONNECTORS}>
-              Claude’s connectors
-            </Ext>
+            <BrowserLink url={CONNECTORS}>Claude’s connectors</BrowserLink>
             <br />
             Choose <b>Add</b>, then <b>Add custom connector</b>.
           </li>
@@ -98,8 +114,9 @@ export function ConnectView() {
             <div className="note">
               <b>You do not need a paid API key.</b> Claude makes a free key for your own task in the steps below. It uses your normal Claude plan.
               <br />
-              <b>Do this part on a computer, in the browser.</b> The Claude app on a phone does not show the API trigger. Afterwards it works from your
-              phone too.
+              <b>Use Claude in a browser for this part, not the Claude app.</b> The app does not show the API trigger. A computer is easiest. On a phone,
+              if the app still opens, choose Copy link and paste it in your browser. If something is missing there, turn on “Desktop site” in the
+              browser’s menu. You do this only once.
             </div>
             <Status done={autoStart} yes="On" no="Off" />
             {autoStart ? <TaskOn /> : <TaskSetup />}
@@ -163,9 +180,7 @@ function TaskSetup() {
       <ol className="steps">
         <li>
           Open{" "}
-          <Ext className="btn sm" href={TASKS}>
-            Claude’s scheduled tasks
-          </Ext>
+          <BrowserLink url={TASKS}>Claude’s scheduled tasks</BrowserLink>
           <br />
           Choose <b>New task</b>. As the name, type <b>{APP_NAME}</b>.
         </li>
@@ -234,7 +249,7 @@ function TaskSetup() {
       <details className="box">
         <summary>I already have the task, or I lost the key</summary>
         <p>
-          Open the task in Claude, then its menu, and choose <b>Edit</b>. In the trigger row press <b>+</b> and choose <b>API</b>. Copy the <b>Fire URL</b>.
+          Open the task in Claude in your browser, then its menu, and choose <b>Edit</b>. In the trigger row press <b>+</b> and choose <b>API</b>. Copy the <b>Fire URL</b>.
           Then choose <b>Generate token</b>, or <b>Regenerate</b> if there was one before, and copy the token.
         </p>
       </details>
