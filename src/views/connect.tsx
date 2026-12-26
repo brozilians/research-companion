@@ -95,6 +95,9 @@ export function ConnectView() {
             <p>
               With this, you press a button here, such as <b>Read</b>, and Claude starts by itself. You do not have to open Claude. Finish part 1 first.
             </p>
+            <div className="note">
+              <b>You do not need a paid API key.</b> Claude makes a free key for your own task in the steps below. It uses your normal Claude plan.
+            </div>
             <Status done={autoStart} yes="On" no="Off" />
             {autoStart ? <TaskOn /> : <TaskSetup />}
             <details className="box">
@@ -173,13 +176,13 @@ function TaskSetup() {
           </details>
         </li>
         <li>
-          As the trigger, choose <b>API</b>. You do not need a schedule or a repository.
+          As the trigger, choose <b>API</b>. That is only the name of the button, and it costs nothing extra. You do not need a schedule or a repository.
         </li>
         <li>
           Open <b>Advanced settings</b>, then <b>Connectors</b>. Keep <b>{APP_NAME}</b> and remove all others.
         </li>
         <li>
-          Choose <b>Create</b>. Claude shows a key (“API token”) <b>only once</b>. Copy it and paste it here:
+          Choose <b>Create</b>. Claude now makes the key and shows it (“API token”) <b>only once</b>. Copy it and paste it here:
           <input
             type="password"
             autoComplete="off"
