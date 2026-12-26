@@ -48,6 +48,10 @@ export default function Page() {
           work in it when you ask. What Claude reads is then handled by Anthropic under your own agreement with them. You can remove the connector in
           Claude’s settings at any time.
         </p>
+        <p>
+          If you let the site start Claude, it keeps the key of one task in your Claude account. The key is encrypted. When you ask for work, the site
+          sends Anthropic only the signal to start that task, not your library. Turn this off on the setup page to delete the key.
+        </p>
 
         <h2>How long</h2>
         <ul>

@@ -12,7 +12,7 @@ The project exists, in Frankfurt (EU), and its tables were created. **Skip this 
 
 You only need two values from the dashboard, under **Project settings, API keys**: the project address and the **publishable** key. The app does not need the secret key. Leave it where it is.
 
-New files in `supabase/migrations` have to be applied to the project, in order, before the matching version of the site goes online. The site needs all files up to `20261225000005_delete_account.sql`.
+New files in `supabase/migrations` have to be applied to the project, in order, before the matching version of the site goes online. The site needs all files up to `20261226000001_start_claude.sql`.
 
 <details>
 <summary>For a developer: a new project, or repairing the list</summary>
@@ -28,13 +28,14 @@ Do not use `supabase config push`. The settings file in this repository is for l
 ## 2. Vercel
 
 1. Import this GitHub repository as a new project.
-2. Add three environment variables:
+2. Add these environment variables:
 
    | Name | Value |
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | the project address, `https://….supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the publishable key |
    | `NEXT_PUBLIC_SITE_URL` | the site's own address, `https://…`, with no slash at the end |
+   | `CLAUDE_TASK_SECRET` | optional: lets users start Claude from the site. Make it with `openssl rand -base64 32`, enter it only in Vercel and mark it as sensitive. If it changes, users have to save their key again. |
 
 3. Deploy. If you change `NEXT_PUBLIC_SITE_URL` later, for example for your own domain, deploy again.
 4. Leave Vercel's protection for the live site off, or Claude cannot reach the connector.
@@ -49,10 +50,10 @@ Do not use `supabase config push`. The settings file in this repository is for l
 
 ## 4. Connect Claude
 
-1. Sign up on your site and open **Connect Claude**. It shows the address to copy, which ends in `/mcp`.
+1. Sign up on your site and open **Set up Claude**. The page explains every step, also how to start Claude from the site.
 2. In Claude on the web: settings, Connectors, add a custom connector, paste the address, then Connect and Allow.
 3. Switch on web search in Claude.
-4. On the site, add a paper and choose **Add and read**. Paste the prompt in Claude. The page updates when Claude has saved the summary.
+4. On the site, add a paper and choose **Add and read**. Choose **Open in Claude** and send the prompt. The page updates when Claude has saved the summary.
 
 The connector then also works in Claude on your phone.
 

@@ -21,6 +21,7 @@ const ROWS: { table: string; make: (ids: Record<string, string>) => Row; edit: R
   { table: "radar_items", make: () => ({ title: "Item" }), edit: { title: "Changed" } },
   { table: "notes", make: (i) => ({ target_type: "paper", target_id: i.papers, text: "private" }), edit: { text: "changed" } },
   { table: "jobs", make: (i) => ({ kind: "read_paper", target_type: "paper", target_id: i.papers }), edit: { status: "cancelled" } },
+  { table: "claude_tasks", make: () => ({ task_id: "trig_0123456789", key_sealed: "v1.sealed" }), edit: { problem: "changed" } },
 ];
 // Written only by a database function, so users have no row to insert.
 const READ_ONLY = ["request_counts"];
@@ -261,6 +262,25 @@ describe("deleting an account", () => {
   });
 });
 
+describe("the key that starts Claude", () => {
+  it("is out of reach for a connected app, also with the user's own permission", async () => {
+    const asApp = async (sql: string) => {
+      await db.query("begin");
+      try {
+        await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: ana.id, role: "authenticated", client_id: "app" })]);
+        await db.query("set local role authenticated");
+        return (await db.query(sql)).rowCount;
+      } finally {
+        await db.query("rollback");
+      }
+    };
+    expect(await asApp("select * from public.notes")).toBeGreaterThan(0);
+    expect(await asApp("select * from public.claude_tasks")).toBe(0);
+    expect(await asApp("update public.claude_tasks set problem = 'x'")).toBe(0);
+    expect(await asApp("delete from public.claude_tasks")).toBe(0);
+  });
+});
+
 describe("export", () => {
   it("holds everything of the user, from every table, and nothing of the other", async () => {
     const all = (await exportEverything(ben.client, ben.email)) as Record<string, unknown>;
@@ -270,6 +290,7 @@ describe("export", () => {
       expect(data.length, table).toBeGreaterThan(0);
     }
     expect(JSON.stringify(all)).not.toContain(ana.id);
+    expect(JSON.stringify(all)).not.toContain("v1.sealed");
   });
 });
 

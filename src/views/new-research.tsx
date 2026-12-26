@@ -31,7 +31,7 @@ export function NewResearchView() {
       <div className="wrap">
         {scanOverdue(profile) && !job ? (
           <div className="note" role="status">
-            <b>Time for a scan.</b> Ask for one above, then open Claude and send the prompt.
+            <b>Time for a scan.</b> Ask for one above.
           </div>
         ) : null}
         <JobNote job={job} running="Claude is scanning the web for new research." onRetry={scan} />

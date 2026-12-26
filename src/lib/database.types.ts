@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "guides": {
+            "claude_tasks": {
+                  Row: {
+                    "created_at": string,"id": string,"key_sealed": string,"last_started_at": string | null,"problem": string,"task_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"key_sealed": string,"last_started_at"?: string | null,"problem"?: string,"task_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"key_sealed"?: string,"last_started_at"?: string | null,"problem"?: string,"task_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"guides": {
                   Row: {
                     "content": NonNullable<Json>,"created_at": string,"id": string,"is_previous": boolean,"saved_at": string,"sources": NonNullable<Json>,"updated_at": string,"user_id": string
                   }

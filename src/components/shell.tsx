@@ -53,7 +53,7 @@ function Header() {
         />
         <div className="tools">
           <Link className="wide-only" href="/connect">
-            Connect Claude
+            Set up Claude
           </Link>
           <Link href="/account">Account</Link>
           <form action={signOut}>
@@ -73,6 +73,23 @@ function Header() {
         </nav>
       </div>
     </header>
+  );
+}
+
+/** Shown until Claude has reached the library once, because nothing works before that. */
+function FirstSteps() {
+  const { neverConnected, loaded } = useLibrary();
+  const path = usePathname();
+  if (!neverConnected || !loaded || path === "/connect") return null;
+  return (
+    <div className="bar" style={{ position: "static" }}>
+      <div className="wrap">
+        <span>Claude is not connected to your library yet.</span>
+        <Link className="btn sm" href="/connect">
+          Set up Claude
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -104,11 +121,12 @@ function Main({ children }: { children: ReactNode }) {
   );
 }
 
-export function Shell({ userId, email, children }: { userId: string; email: string; children: ReactNode }) {
+export function Shell({ userId, email, canStart, children }: { userId: string; email: string; canStart: boolean; children: ReactNode }) {
   return (
-    <LibraryProvider key={userId} userId={userId} email={email}>
+    <LibraryProvider key={userId} userId={userId} email={email} canStart={canStart}>
       <Header />
       <JobBar />
+      <FirstSteps />
       <Main>{children}</Main>
     </LibraryProvider>
   );

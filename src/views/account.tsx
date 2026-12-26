@@ -19,7 +19,7 @@ export function AccountView() {
       <div className="wrap read">
         <h2>Claude</h2>
         <p>
-          <Link href="/connect">Connect Claude to your library</Link>
+          <Link href="/connect">Set up Claude</Link>
         </p>
         <h2>Password</h2>
         <p>

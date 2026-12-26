@@ -77,7 +77,7 @@ export function UploadBox({ paper }: { paper: PaperRow }) {
       return false;
     }
     setStatus(
-      `Got ${pages ? `${pages} pages, ` : ""}${countWords(text).toLocaleString()} words. Now open Claude and send the prompt, and it reads the whole paper. The text is deleted once it has been read, or after 7 days.`,
+      `Got ${pages ? `${pages} pages, ` : ""}${countWords(text).toLocaleString()} words. Claude reads the whole paper once it is started. The text is deleted once it has been read, or after 7 days.`,
     );
     return true;
   }

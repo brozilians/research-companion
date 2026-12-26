@@ -26,6 +26,7 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05}h2{font-size:28px;margin-top:
 .bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);font-size:14px}
 .bar .wrap{display:flex;gap:12px;align-items:center;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
 .bar .wrap>span{flex:1}
+@media(max-width:700px){.bar .wrap>span{flex:1 1 100%}}
 .bar button{background:transparent;color:var(--bg);border-color:var(--bg)}
 main{padding-bottom:80px}
 button,.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}

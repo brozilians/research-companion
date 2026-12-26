@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { startClaude } from "@/app/(library)/claude-actions";
 import type { TablesInsert } from "@/lib/database.types";
 import { fetchAll } from "@/lib/fetch-all";
 import type { JobKind } from "@/lib/jobs";
@@ -51,6 +52,14 @@ function useLibraryState(userId: string) {
   const [loaded, setLoaded] = useState(false);
   const [offline, setOffline] = useState(false);
   const [message, setMessage] = useState("");
+  /** Whether this user lets the site start their Claude, and whether it was started a moment ago. */
+  const [autoStart, setAutoStart] = useState(false);
+  const [starting, setStarting] = useState(false);
+  /** Whether Claude has ever used the connector for this user. */
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const autoStartNow = useRef(false);
+  const startTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const startedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef(data);
   const lastLoad = useRef(0);
   const complete = useRef(false);
@@ -87,6 +96,49 @@ function useLibraryState(userId: string) {
       }),
     [change],
   );
+
+  /** Looks up whether the site may start Claude. The key itself is never read here. */
+  const loadAutoStart = useCallback(async () => {
+    const { data: rows, error } = await supabase.from("claude_tasks").select("id");
+    if (error) return;
+    autoStartNow.current = rows.length > 0;
+    setAutoStart(rows.length > 0);
+  }, [supabase]);
+  /** When Claude last used the connector, as the database noted it. */
+  const lastContact = useCallback(async () => {
+    const { data: rows, error } = await supabase.from("request_counts").select("updated_at");
+    if (error) return null;
+    setConnected(rows.length > 0);
+    return rows[0]?.updated_at ?? null;
+  }, [supabase]);
+  useEffect(() => {
+    const look = () => void Promise.all([loadAutoStart(), lastContact()]);
+    const first = setTimeout(look, 0);
+    // The user comes back from Claude, where they may just have connected it.
+    window.addEventListener("focus", look);
+    return () => {
+      clearTimeout(first);
+      window.removeEventListener("focus", look);
+    };
+  }, [lastContact, loadAutoStart]);
+
+  /** Starts the user's Claude, and says so when that does not work. The jobs stay in the list either way. */
+  const start = useCallback(async (now: boolean) => {
+    const result = await startClaude(now).catch(() => ({ state: "failed" as const, problem: "Could not start Claude. Check your connection and try again." }));
+    if (result.state === "failed") setMessage(`Claude did not start. ${result.problem}`);
+    if (result.state === "started" || result.state === "already") {
+      setStarting(true);
+      clearTimeout(startedTimer.current);
+      startedTimer.current = setTimeout(() => setStarting(false), 3 * 60_000);
+    }
+    return result;
+  }, []);
+  /** Waits a moment, so that asking for ten papers starts Claude once. */
+  const startSoon = useCallback(() => {
+    if (!autoStartNow.current) return;
+    clearTimeout(startTimer.current);
+    startTimer.current = setTimeout(() => void start(false), 1200);
+  }, [start]);
 
   /** Loads the whole library. */
   const reload = useCallback(async () => {
@@ -207,7 +259,10 @@ function useLibraryState(userId: string) {
       const waiting = [...latest.current.jobs.values()].find(
         (j) => j.status === "waiting" && j.kind === kind && kind !== "ask" && j.target_id === (target?.id ?? null),
       );
-      if (waiting) return waiting;
+      if (waiting) {
+        startSoon();
+        return waiting;
+      }
       // A newer request replaces the message about an earlier failure.
       for (const j of latest.current.jobs.values()) {
         if (j.status === "failed" && j.kind === kind && j.target_id === (target?.id ?? null)) await remove("jobs", j.id);
@@ -219,6 +274,7 @@ function useLibraryState(userId: string) {
       if (error?.code === "23505") return void (await reload()); // Already queued from another tab.
       if (error) throw error;
       put("jobs", rows);
+      startSoon();
       return rows[0];
     }
 
@@ -247,6 +303,15 @@ function useLibraryState(userId: string) {
 
     return {
       say: setMessage,
+      startClaude: () => start(true),
+      loadAutoStart,
+      lastContact,
+      turnOffAutoStart: () =>
+        run(async () => {
+          const { error } = await supabase.from("claude_tasks").delete().eq("user_id", userId);
+          if (error) throw error;
+          await loadAutoStart();
+        }),
       saveFocus: (focus: { name: string; summary: string; areas: string[]; questions: string[]; keywords: string[]; exclude: string; scan_days: number }) =>
         run(() => save("profiles", supabase.from("profiles").upsert({ user_id: userId, ...focus }, { onConflict: "user_id" }).select())),
       togglePath: (key: string) =>
@@ -333,7 +398,7 @@ function useLibraryState(userId: string) {
         ),
       deleteNote: (id: string) => run(() => remove("notes", id)),
     };
-  }, [drop, put, reload, supabase, userId]);
+  }, [drop, lastContact, loadAutoStart, put, reload, start, startSoon, supabase, userId]);
 
   const view = useMemo(() => {
     const guides = [...data.guides.values()];
@@ -350,19 +415,19 @@ function useLibraryState(userId: string) {
     };
   }, [data]);
 
-  return { ...view, loaded, offline, message, actions, reload };
+  return { ...view, loaded, offline, message, autoStart, starting, connected: connected === true, neverConnected: connected === false, actions, reload };
 }
 
 /** What the user typed or picked on a page, kept while they move between pages. */
 type Kept = { values: Record<string, unknown>; set: (key: string, value: unknown) => void };
 
-const LibraryContext = createContext<(ReturnType<typeof useLibraryState> & { kept: Kept; email: string }) | null>(null);
+const LibraryContext = createContext<(ReturnType<typeof useLibraryState> & { kept: Kept; email: string; canStart: boolean }) | null>(null);
 
-export function LibraryProvider({ userId, email, children }: { userId: string; email: string; children: ReactNode }) {
+export function LibraryProvider({ userId, email, canStart, children }: { userId: string; email: string; canStart: boolean; children: ReactNode }) {
   const state = useLibraryState(userId);
   const [values, setValues] = useState<Record<string, unknown>>({});
   const set = useCallback((key: string, value: unknown) => setValues((v) => (v[key] === value ? v : { ...v, [key]: value })), []);
-  const value = useMemo(() => ({ ...state, email, kept: { values, set } }), [state, email, values, set]);
+  const value = useMemo(() => ({ ...state, email, canStart, kept: { values, set } }), [state, email, canStart, values, set]);
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }
 

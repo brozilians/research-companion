@@ -13,8 +13,40 @@ export const OpenInClaude = ({ prompt, className = "btn sm" }: { prompt: string;
   </Ext>
 );
 
-/** The prompt to send in Claude. The site never runs Claude itself. */
+export function StartClaude() {
+  const { actions } = useLibrary();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      className="sm pri"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        await actions.startClaude();
+        setBusy(false);
+      }}
+    >
+      {busy ? "Starting…" : "Start Claude"}
+    </button>
+  );
+}
+
+/** The prompt to send in Claude. When the user has set that up, the site starts their Claude instead. */
 export function PromptToCopy({ prompt, help = true }: { prompt: string; help?: boolean }) {
+  const { autoStart, starting } = useLibrary();
+  if (autoStart && help) {
+    return starting ? (
+      <p className="small" style={{ marginBottom: 0 }}>
+        <span className="pulse">Claude was started.</span> It usually picks the work up within a minute.
+      </p>
+    ) : (
+      <div className="row" style={{ marginTop: 8 }}>
+        <StartClaude />
+        <OpenInClaude prompt={prompt} />
+      </div>
+    );
+  }
   return (
     <div className="prompt">
       <p>
@@ -25,7 +57,7 @@ export function PromptToCopy({ prompt, help = true }: { prompt: string; help?: b
         <CopyButton text={prompt}>Copy prompt</CopyButton>
         {help ? (
           <Link className="small" href="/connect">
-            How to connect Claude
+            Set up Claude
           </Link>
         ) : null}
       </div>
@@ -35,6 +67,7 @@ export function PromptToCopy({ prompt, help = true }: { prompt: string; help?: b
 
 /** What is happening with one piece of work: waiting, being done, or failed. */
 export function JobNote({ job, running, onRetry }: { job?: JobRow; running: string; onRetry?: () => void }) {
+  const { autoStart } = useLibrary();
   if (!job) return null;
   if (job.status === "failed") {
     return (
@@ -58,7 +91,7 @@ export function JobNote({ job, running, onRetry }: { job?: JobRow; running: stri
   }
   return (
     <div className="note" role="status">
-      <b>Waiting for Claude.</b> Open Claude and send this. The page updates by itself when the work is saved.
+      <b>Waiting for Claude.</b> {autoStart ? "" : "Open Claude and send this. "}The page updates by itself when the work is saved.
       <PromptToCopy prompt={JOB_PROMPTS[job.kind as JobKind]} />
     </div>
   );
@@ -77,7 +110,7 @@ function useJobName() {
 
 /** The bar at the top: messages, and the work that is waiting for Claude. */
 export function JobBar() {
-  const { jobs, message, actions } = useLibrary();
+  const { jobs, message, autoStart, starting, actions } = useLibrary();
   const [open, setOpen] = useKept("jobs-open", false);
   const nameOf = useJobName();
   const waiting = jobs.filter((j) => j.status === "waiting");
@@ -106,7 +139,7 @@ export function JobBar() {
           </span>
           {waiting.length ? (
             <>
-              <OpenInClaude prompt={prompt} />
+              {autoStart ? running || starting ? null : <StartClaude /> : <OpenInClaude prompt={prompt} />}
               <CopyButton text={prompt}>Copy prompt</CopyButton>
             </>
           ) : null}
