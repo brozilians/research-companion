@@ -7,6 +7,7 @@ import { useJob, useKept, useLibrary, type NewPaper } from "@/lib/library";
 import { findPaper, type PaperRow } from "@/lib/model";
 import { pdfText } from "@/lib/pdf";
 import { countWords, findDoi, MAX_TEXT, MIN_WORDS } from "@/lib/text";
+import { OpenInClaude } from "@/components/claude";
 import { CopyButton } from "@/components/ui";
 
 /** How much of the paper was read. "Full text read" is shown only when that is true. */
@@ -76,7 +77,7 @@ export function UploadBox({ paper }: { paper: PaperRow }) {
       return false;
     }
     setStatus(
-      `Got ${pages ? `${pages} pages, ` : ""}${countWords(text).toLocaleString()} words. Now paste the prompt in Claude and it reads the whole paper. The text is deleted once it has been read, or after 7 days.`,
+      `Got ${pages ? `${pages} pages, ` : ""}${countWords(text).toLocaleString()} words. Now open Claude and send the prompt, and it reads the whole paper. The text is deleted once it has been read, or after 7 days.`,
     );
     return true;
   }
@@ -133,7 +134,12 @@ export function UploadBox({ paper }: { paper: PaperRow }) {
         <button className="pri sm" disabled={busy} onClick={() => picker.current?.click()}>
           {busy ? "Taking out the text…" : "Choose PDF"}
         </button>
-        {status.startsWith("Got ") ? <CopyButton text={JOB_PROMPTS.read_text}>Copy prompt</CopyButton> : null}
+        {status.startsWith("Got ") ? (
+          <>
+            <OpenInClaude prompt={JOB_PROMPTS.read_text} />
+            <CopyButton text={JOB_PROMPTS.read_text}>Copy prompt</CopyButton>
+          </>
+        ) : null}
       </div>
       {status ? (
         <p className={busy ? "small pulse" : "small"} role="status" style={{ marginBottom: 0 }}>

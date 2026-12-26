@@ -31,7 +31,7 @@ main{padding-bottom:80px}
 button,.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#1d1a22)}
 button.ghost{border-color:var(--line)}
-button.sm{min-height:36px;padding:4px 12px;font-size:14px}
+button.sm,.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hero button{border-color:#fff;color:#fff;background:transparent}.hero button.pri{background:#ff8fa3;border-color:#ff8fa3;color:#22162a}

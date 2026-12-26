@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { libraryAsTable } from "@/lib/export";
-import { promptFor } from "@/lib/jobs";
+import { claudeLink, promptFor } from "@/lib/jobs";
 import { findPaper, papersByPerson, pathKey, scanOverdue, type PaperRow, type ProfileRow } from "@/lib/model";
 import { cleanText, findDoi, initials, norm, sameTitle, splitText, titleFromApa } from "@/lib/text";
 import { guideSchema, profileSchema, similarSchema, sourcesSchema, summarySchema, theorySchema } from "@/schemas";
@@ -100,6 +100,7 @@ it("reminds about a scan only when one is due", () => {
 it("offers one prompt for one kind of work and a general one for a mix", () => {
   expect(promptFor(["read_paper", "read_text"])).toBe("Read my waiting papers and save the summaries.");
   expect(promptFor(["read_paper", "scan"])).toContain("all the jobs");
+  expect(new URL(claudeLink("Read & save?")).searchParams.get("q")).toBe("Read & save?");
 });
 
 it("finds the title in an APA reference", () => {

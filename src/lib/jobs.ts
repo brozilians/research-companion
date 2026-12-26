@@ -20,6 +20,9 @@ export const promptFor = (kinds: JobKind[]) => {
   return prompts.size === 1 ? [...prompts][0] : EVERYTHING_PROMPT;
 };
 
+/** Opens a new chat in Claude with the prompt already typed. The user still sends it. */
+export const claudeLink = (prompt: string) => `https://claude.ai/new?q=${encodeURIComponent(prompt)}`;
+
 export const JOB_LABELS: Record<JobKind, string> = {
   read_paper: "Read",
   read_text: "Read the full text of",

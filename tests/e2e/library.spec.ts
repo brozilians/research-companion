@@ -23,6 +23,8 @@ test("research focus, then the guide request with a prompt to copy", async ({ pa
   await page.getByRole("button", { name: "Build the expert guide" }).click();
   const box = page.locator("main .prompt");
   await expect(box).toContainText("Build my field guide");
+  const open = box.getByRole("link", { name: "Open in Claude" });
+  await expect(open).toHaveAttribute("href", "https://claude.ai/new?q=Build%20my%20field%20guide%20and%20save%20it%20to%20my%20research%20library.");
   await box.getByRole("button", { name: "Copy prompt" }).click();
   expect(await clipboard(page)).toBe("Build my field guide and save it to my research library.");
 

@@ -30,7 +30,7 @@ export function ConnectView() {
           <li>Switch on web search in Claude. It needs it to find papers, profiles and new research.</li>
         </ol>
         <h2>Then use it like this</h2>
-        <p>Ask for work on any page here, such as reading a paper. Paste the short prompt in Claude. This one does everything that is waiting:</p>
+        <p>Ask for work on any page here, such as reading a paper. Choose Open in Claude, then send the prompt that is already typed there. This one does everything that is waiting:</p>
         <PromptToCopy prompt={EVERYTHING_PROMPT} help={false} />
         <div className="note small">
           Claude can read your library and add to it. It cannot delete anything. The work counts towards your own Claude usage. You can remove the

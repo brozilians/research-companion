@@ -2,12 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { EVERYTHING_PROMPT, isRunning, JOB_LABELS, JOB_PROMPTS, promptFor, type JobKind } from "@/lib/jobs";
+import { claudeLink, EVERYTHING_PROMPT, isRunning, JOB_LABELS, JOB_PROMPTS, promptFor, type JobKind } from "@/lib/jobs";
 import { useKept, useLibrary } from "@/lib/library";
 import type { JobRow } from "@/lib/model";
-import { CopyButton, plural } from "@/components/ui";
+import { CopyButton, Ext, plural } from "@/components/ui";
 
-/** The prompt to paste in Claude. The site never runs Claude itself. */
+export const OpenInClaude = ({ prompt, className = "btn sm" }: { prompt: string; className?: string }) => (
+  <Ext className={className} href={claudeLink(prompt)}>
+    Open in Claude
+  </Ext>
+);
+
+/** The prompt to send in Claude. The site never runs Claude itself. */
 export function PromptToCopy({ prompt, help = true }: { prompt: string; help?: boolean }) {
   return (
     <div className="prompt">
@@ -15,9 +21,8 @@ export function PromptToCopy({ prompt, help = true }: { prompt: string; help?: b
         <q>{prompt}</q>
       </p>
       <div className="row">
-        <CopyButton text={prompt} className="sm pri">
-          Copy prompt
-        </CopyButton>
+        <OpenInClaude prompt={prompt} className="btn sm pri" />
+        <CopyButton text={prompt}>Copy prompt</CopyButton>
         {help ? (
           <Link className="small" href="/connect">
             How to connect Claude
@@ -53,7 +58,7 @@ export function JobNote({ job, running, onRetry }: { job?: JobRow; running: stri
   }
   return (
     <div className="note" role="status">
-      <b>Waiting for Claude.</b> Paste this in Claude. The page updates by itself when the work is saved.
+      <b>Waiting for Claude.</b> Open Claude and send this. The page updates by itself when the work is saved.
       <PromptToCopy prompt={JOB_PROMPTS[job.kind as JobKind]} />
     </div>
   );
@@ -79,6 +84,7 @@ export function JobBar() {
   const failed = jobs.filter((j) => j.status === "failed");
   if (!message && !waiting.length && !failed.length) return null;
   const running = waiting.find((j) => isRunning(j));
+  const prompt = promptFor(waiting.map((j) => j.kind as JobKind));
   return (
     <div className="bar">
       {message ? (
@@ -98,7 +104,12 @@ export function JobBar() {
                 ? `${plural(waiting.length, "job")} waiting for Claude`
                 : `${plural(failed.length, "job")} could not be finished`}
           </span>
-          {waiting.length ? <CopyButton text={promptFor(waiting.map((j) => j.kind as JobKind))}>Copy prompt</CopyButton> : null}
+          {waiting.length ? (
+            <>
+              <OpenInClaude prompt={prompt} />
+              <CopyButton text={prompt}>Copy prompt</CopyButton>
+            </>
+          ) : null}
           <button className="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? "Hide" : "Show"}
           </button>
