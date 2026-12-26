@@ -185,6 +185,7 @@ test("paper page shows the whole summary and an honest label", async ({ page, us
   // Asking again keeps the finished summary on the page, also when the job fails.
   await page.getByRole("button", { name: "Read again" }).click();
   await expect(page.locator(".tldr")).toContainText("Fog signals set the rhythm");
+  await expect.poll(async () => (await user.client.from("jobs").select("id").eq("target_id", made.full.id)).data?.length).toBe(1);
   await admin.from("jobs").update({ status: "failed", error: "An invented problem." }).eq("user_id", user.id).eq("target_id", made.full.id);
   await expect(page.getByText("An invented problem.").first()).toBeVisible();
   await expect(page.locator(".tldr")).toContainText("Fog signals set the rhythm");

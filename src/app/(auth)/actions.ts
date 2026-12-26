@@ -25,7 +25,7 @@ function explain(error: { name?: string; status?: number; code?: string; message
     case "over_request_rate_limit":
       return "Too many attempts. Wait a few minutes and try again.";
     case "email_address_not_authorized":
-      return "This site cannot send email to that address yet. Ask its owner.";
+      return "This site cannot send email to that address. Use Continue with Google, or ask the owner of the site.";
     case "email_address_invalid":
     case "validation_failed":
       return "Enter a valid email address.";
@@ -57,6 +57,21 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   redirect(safePath(field(form, "next")));
 }
 
+/** Sends the person to Google. They come back at /auth/callback. */
+export async function continueWithGoogle(form: FormData) {
+  const next = safePath(field(form, "next"));
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
+      queryParams: { prompt: "select_account" },
+      skipBrowserRedirect: true,
+    },
+  });
+  redirect(error || !data.url ? `/sign-in?problem=google&next=${encodeURIComponent(next)}` : data.url);
+}
+
 export async function signOut() {
   const supabase = await createServerSupabase();
   await supabase.auth.signOut({ scope: "local" });
@@ -82,16 +97,20 @@ export async function setNewPassword(_: FormState, form: FormData): Promise<Form
   redirect("/guide");
 }
 
-/** Deletes the account of the person who is signed in. The database checks again that the password was just entered. */
+/** Deletes the account of the person who is signed in. The database checks again that they just signed in. */
 export async function deleteAccount(_: FormState, form: FormData): Promise<FormState> {
   if (form.get("sure") !== "on") return { error: "Tick the box first." };
   const supabase = await createServerSupabase();
   const { data } = await supabase.auth.getClaims();
   const email = data?.claims.email;
   if (!email) redirect("/sign-in");
-  const { error } = await supabase.auth.signInWithPassword({ email, password: field(form, "password") });
-  if (error) return { error: error.code === "invalid_credentials" ? "The password is not right. Nothing was deleted." : explain(error) };
+  // People who use Google have no password. They signed in with Google again just before this.
+  if (form.has("password")) {
+    const { error } = await supabase.auth.signInWithPassword({ email, password: field(form, "password") });
+    if (error) return { error: error.code === "invalid_credentials" ? "The password is not right. Nothing was deleted." : explain(error) };
+  }
   const gone = await supabase.rpc("delete_account");
+  if (gone.error?.message.includes("Sign in again")) return { error: "Too much time has passed. Confirm with Google again. Nothing was deleted." };
   if (gone.error) return { error: "Your account could not be deleted. Nothing was changed. Try again in a moment." };
   await supabase.auth.signOut({ scope: "local" });
   redirect("/sign-in?deleted=1");

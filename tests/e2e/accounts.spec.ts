@@ -24,6 +24,7 @@ test("a new user can sign up, sign out, sign in and choose a new password", asyn
   const password = "first pass phrase 1";
 
   await page.goto("/sign-up");
+  await page.getByText("Use email and a password instead").click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
@@ -80,6 +81,7 @@ test("email links opened in another browser explain what to do", async ({ page, 
   const email = `other-${randomUUID().slice(0, 8)}@example.com`;
   const password = "first pass phrase 1";
   await page.goto("/sign-up");
+  await page.getByText("Use email and a password instead").click();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
@@ -110,7 +112,7 @@ test("email links opened in another browser explain what to do", async ({ page, 
 
 test("after signing in, only addresses inside the site are followed", async ({ page }) => {
   await page.goto("/sign-in?next=//evil.example/x");
-  await expect(page.locator("input[name=next]")).toHaveValue("//evil.example/x");
+  await expect(page.locator("input[name=next]").last()).toHaveValue("//evil.example/x");
   const { safePath } = await import("../../src/lib/safe-path");
   expect([safePath("//evil.example/x"), safePath("/\\evil.example"), safePath("https://evil.example"), safePath("/papers?a=1")]).toEqual([
     "/guide", "/guide", "/guide", "/papers?a=1",
@@ -151,4 +153,43 @@ test("the privacy notice opens without an account and says it is a draft", async
   await page.goto("/sign-in");
   await page.getByRole("link", { name: "Privacy notice" }).click();
   await expect(page.locator(".warn")).toContainText("Draft.");
+});
+
+test("Continue with Google leads to Google and back to the page the person wanted", async ({ page }) => {
+  // The local database cannot reach Google, so this checks the request that leads there.
+  const [asked] = await Promise.all([
+    page.waitForRequest((r) => r.url().includes("/auth/v1/authorize")),
+    page.goto("/sign-in?next=/papers").then(() => page.getByRole("button", { name: "Continue with Google" }).click()),
+  ]);
+  const sent = new URL(asked.url()).searchParams;
+  expect(sent.get("provider")).toBe("google");
+  expect(sent.get("prompt")).toBe("select_account");
+  expect(sent.get("code_challenge")).toBeTruthy();
+  expect(sent.get("redirect_to")).toBe("http://localhost:3000/auth/callback?next=%2Fpapers");
+
+  // Stopping at Google, or a code from elsewhere, signs nobody in.
+  for (const path of ["/auth/callback?error=access_denied&next=/papers", "/auth/callback?code=made-up&next=/papers"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL("/sign-in?problem=google&next=%2Fpapers");
+    await expect(page.locator(".warn")).toContainText("did not work");
+  }
+  await page.goto("/auth/callback?error=x&next=//evil.example");
+  await expect(page).toHaveURL("/sign-in?problem=google&next=%2Fguide");
+});
+
+test("someone who only uses Google is not asked for a password they do not have", async ({ page }) => {
+  const user = await newUser("google");
+  await admin.auth.admin.updateUserById(user.id, { app_metadata: { provider: "google", providers: ["google"] } });
+  await signIn(page, user, "/account");
+  await expect(page.getByText("Choose a new password")).toHaveCount(0);
+  await page.getByText("Delete my account and everything in it").click();
+  await expect(page.getByRole("button", { name: "Confirm with Google" })).toBeVisible();
+  await expect(page.getByLabel("Your password")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete my account for good" })).toBeDisabled();
+  await page.goto("/account?confirmed=delete");
+  await expect(page.getByText(`Google confirmed that you are ${user.email}.`)).toBeVisible();
+  await page.getByLabel(/I understand/).check();
+  await page.getByRole("button", { name: "Delete my account for good" }).click();
+  await expect(page.getByText("Your account and your library were deleted.")).toBeVisible();
+  expect((await admin.auth.admin.getUserById(user.id)).data.user).toBeNull();
 });

@@ -35,6 +35,8 @@
       "max_frequency": "1s"
       // No templates here: the hosted project sends Supabase's standard emails, so the tests use them too.
     },
+    // Not a real Google account: enough to show the button and to test where it leads.
+    "external": { "google": { "enabled": true, "client_id": "local-test", "secret": "local-test" } },
     // The sign-in server used by the Claude connector
     "oauth_server": {
       "enabled": true,

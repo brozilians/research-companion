@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
+import { GoogleButton } from "@/components/google-button";
+import { googleIsOn } from "@/lib/google";
 import { signIn } from "../actions";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function Page({ searchParams }: PageProps<"/sign-in">) {
   const { next, problem, deleted } = await searchParams;
+  const google = await googleIsOn();
+  const to = typeof next === "string" ? next : undefined;
   return (
     <>
       <h1>Sign in</h1>
@@ -30,7 +34,18 @@ export default async function Page({ searchParams }: PageProps<"/sign-in">) {
           Your account and your library were deleted.
         </div>
       ) : null}
-      <AuthForm action={signIn} button="Sign in" password="current-password" next={typeof next === "string" ? next : undefined}>
+      {problem === "google" ? (
+        <div className="warn" role="alert">
+          Signing in with Google did not work. Try again.
+        </div>
+      ) : null}
+      {google ? (
+        <>
+          <GoogleButton next={to} />
+          <p className="small mute">New here? This also creates your account. Or use your email and password:</p>
+        </>
+      ) : null}
+      <AuthForm action={signIn} button="Sign in" password="current-password" next={to}>
         <p className="small">
           New here? <Link href="/sign-up">Create an account</Link>
           <br />

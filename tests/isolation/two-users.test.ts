@@ -254,10 +254,14 @@ describe("deleting an account", () => {
       }
     };
     const now = Math.floor(Date.now() / 1000);
-    expect(await asAna({ amr: [{ method: "password", timestamp: now - 3600 }] })).toBe("Enter your password again.");
-    expect(await asAna({})).toBe("Enter your password again.");
+    expect(await asAna({ amr: [{ method: "password", timestamp: now - 3600 }] })).toBe("Sign in again first.");
+    expect(await asAna({})).toBe("Sign in again first.");
     expect(await asAna({ client_id: "app", amr: [{ method: "password", timestamp: now }] })).toBe("A connected app cannot delete an account.");
     expect(await asAna({ amr: [{ method: "password", timestamp: now }] })).toBe("deleted"); // Rolled back.
+    // With Google there is no password, so a fresh sign-in with Google counts.
+    expect(await asAna({ amr: [{ method: "oauth", timestamp: now }] })).toBe("deleted"); // Rolled back.
+    expect(await asAna({ amr: [{ method: "oauth", timestamp: now - 3600 }] })).toBe("Sign in again first.");
+    expect(await asAna({ amr: [{ method: "token_refresh", timestamp: now }] })).toBe("Sign in again first.");
     expect((await admin.auth.admin.getUserById(ana.id)).data.user?.id).toBe(ana.id);
   });
 });

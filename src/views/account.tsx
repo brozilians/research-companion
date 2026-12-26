@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { deleteAccount, signOut } from "@/app/(auth)/actions";
+import { GoogleButton } from "@/components/google-button";
 import { Hero } from "@/components/ui";
 import { exportEverything } from "@/lib/export-all";
 import { useLibrary } from "@/lib/library";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
-export function AccountView() {
+type SignInWays = { hasPassword: boolean; google: boolean; confirmed: boolean };
+
+export function AccountView({ hasPassword, google, confirmed }: SignInWays) {
   const { email } = useLibrary();
   return (
     <>
@@ -24,12 +27,16 @@ export function AccountView() {
         <p>
           <Link href="/connect">Set up Claude</Link>
         </p>
-        <h2>Password</h2>
-        <p>
-          <Link href="/account/new-password">Choose a new password</Link>
-        </p>
+        {hasPassword ? (
+          <>
+            <h2>Password</h2>
+            <p>
+              <Link href="/account/new-password">Choose a new password</Link>
+            </p>
+          </>
+        ) : null}
         <Export email={email} />
-        <Delete />
+        <Delete email={email} hasPassword={hasPassword} google={google} confirmed={confirmed} />
         <p className="small" style={{ marginTop: 32 }}>
           <Link href="/privacy">Privacy notice</Link>
         </p>
@@ -72,12 +79,12 @@ function Export({ email }: { email: string }) {
   );
 }
 
-function Delete() {
+function Delete({ email, hasPassword, google, confirmed }: SignInWays & { email: string }) {
   const [state, submit, pending] = useActionState(deleteAccount, {});
   return (
     <>
       <h2>Delete my account</h2>
-      <details className="box" open={state.error ? true : undefined}>
+      <details className="box" open={state.error || confirmed ? true : undefined}>
         <summary>Delete my account and everything in it</summary>
         <p>
           This removes your account and your whole library for good: papers, summaries, theories, notes, uploaded texts and the connection with Claude. It
@@ -88,14 +95,24 @@ function Delete() {
             {state.error}
           </div>
         ) : null}
+        {!hasPassword && google ? (
+          <>
+            <p>{confirmed ? `Google confirmed that you are ${email}. You have 5 minutes to finish.` : "First show that it is you:"}</p>
+            <GoogleButton next="/account?confirmed=delete">{confirmed ? "Confirm with Google again" : "Confirm with Google"}</GoogleButton>
+          </>
+        ) : null}
         <form action={submit}>
           <label className="row" style={{ fontWeight: 500, flexWrap: "nowrap" }}>
             <input type="checkbox" name="sure" required style={{ width: "auto" }} /> I understand that everything will be deleted and cannot be brought back
           </label>
-          <label htmlFor="password">Your password</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" required style={{ maxWidth: 360 }} />
+          {hasPassword ? (
+            <>
+              <label htmlFor="password">Your password</label>
+              <input id="password" name="password" type="password" autoComplete="current-password" required style={{ maxWidth: 360 }} />
+            </>
+          ) : null}
           <div className="row" style={{ margin: "14px 0" }}>
-            <button className="pri" type="submit" disabled={pending}>
+            <button className="pri" type="submit" disabled={pending || (!hasPassword && !confirmed)}>
               {pending ? "Deleting…" : "Delete my account for good"}
             </button>
           </div>

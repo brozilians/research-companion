@@ -36,5 +36,8 @@ export async function newUser(label: string): Promise<TestUser> {
 }
 
 export const removeUser = async (user?: TestUser) => {
-  if (user) await admin.auth.admin.deleteUser(user.id);
+  if (!user) return;
+  // The same way the owner removes someone in the Supabase dashboard. Already gone is fine.
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error && error.status !== 404) throw error;
 };

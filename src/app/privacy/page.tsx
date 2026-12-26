@@ -19,7 +19,7 @@ export default function Page() {
 
         <h2>What is kept</h2>
         <ul>
-          <li>Your email address, and your password in a scrambled form that nobody can read.</li>
+          <li>Your email address, and your password in a scrambled form that nobody can read. If you sign in with Google: your name, email address and picture address from Google, and no password.</li>
           <li>Your library: research focus, field guide, theories, papers, summaries, people you follow, new research, notes, questions and jobs.</li>
           <li>The text of papers you upload. The PDF file itself stays on your computer.</li>
           <li>Technical records needed to run the site, such as sign-in times and how many requests your connected Claude makes.</li>
@@ -38,6 +38,7 @@ export default function Page() {
         <ul>
           <li>Supabase keeps the accounts and the library. The database is in Frankfurt, in the European Union.</li>
           <li>Vercel runs the website.</li>
+          <li>Google confirms who you are, if you choose to sign in with Google. It does not receive your library.</li>
           <li>[The service that sends the emails]</li>
         </ul>
         <p>[Agreements with these companies, and any transfer of data outside the European Union]</p>

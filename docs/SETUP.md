@@ -12,7 +12,7 @@ The project exists, in Frankfurt (EU), and its tables were created. **Skip this 
 
 You only need two values from the dashboard, under **Project settings, API keys**: the project address and the **publishable** key. The app does not need the secret key. Leave it where it is.
 
-New files in `supabase/migrations` have to be applied to the project, in order, before the matching version of the site goes online. The site needs all files up to `20261226000001_start_claude.sql`.
+New files in `supabase/migrations` have to be applied to the project, in order, before the matching version of the site goes online. The site needs all files up to `20261226000002_delete_account_with_google.sql`.
 
 <details>
 <summary>For a developer: a new project, or repairing the list</summary>
@@ -45,8 +45,9 @@ Do not use `supabase config push`. The settings file in this repository is for l
 1. **URL configuration:** set the site URL to the same address as `NEXT_PUBLIC_SITE_URL`.
 2. **Sign-in with email:** on, with email confirmation on, and passwords of at least 8 characters.
 3. **Email templates:** nothing to do. The site works with Supabase's standard emails. Once you have your own email service, you may paste in `supabase/templates/confirmation.html` ("Confirm signup") and `recovery.html` ("Reset password"): those links also sign in on a different browser or device.
-4. **Sending email:** Supabase's built-in email is only for trying things out. It sends very few messages, and only to people in your Supabase team. Before anyone else signs up, connect an email service (SMTP).
-5. **OAuth server:** switch it on, set the authorization path to `/oauth/consent`, and allow dynamic client registration. This lets Claude connect. The consent page only accepts Claude and programs on the user's own computer. Supabase labelled this feature beta, so check its current status.
+4. **Sign in with Google** (recommended, needs no email service): in the Google Cloud console, create a project, set up the Google Auth Platform (audience: external, scopes: only email, profile and openid) and publish the app. Create an OAuth client of the type "Web application" with the return address `https://<project>.supabase.co/auth/v1/callback`. In Supabase, open Authentication, Sign In / Providers, Google, switch it on and enter the client ID and secret there, and nowhere else. The button appears on the site within a minute.
+5. **Sending email:** Supabase's built-in email is only for trying things out. It sends very few messages, and only to people in your Supabase team. Before anyone else signs up with a password, connect an email service (SMTP).
+6. **OAuth server:** switch it on, set the authorization path to `/oauth/consent`, and allow dynamic client registration. This lets Claude connect. The consent page only accepts Claude and programs on the user's own computer. Supabase labelled this feature beta, so check its current status.
 
 ## 4. Connect Claude
 
@@ -67,6 +68,6 @@ The connector then also works in Claude on your phone.
 
 ## Before other people use it
 
-- [ ] Connect an email service (part 3, step 4)
+- [ ] Switch on Google sign-in (part 3, step 4), or connect an email service (part 3, step 5)
 - [ ] Complete the draft privacy notice at `/privacy`: fill in the parts in [brackets], have it checked by a legal expert, then remove the draft warning
 - [ ] Try "Download my data" and "Delete my account" once with a test account
