@@ -50,7 +50,7 @@ Do not use `supabase config push`. The settings file in this repository is for l
 
 ## 4. Connect Claude
 
-1. Sign up on your site and open **Set up Claude**. The page explains every step, also how to start Claude from the site.
+1. Sign up on your site and open **Setup** at the top. The page explains every step, also how to start Claude from the site.
 2. In Claude on the web: settings, Connectors, add a custom connector, paste the address, then Connect and Allow.
 3. Switch on web search in Claude.
 4. On the site, add a paper and choose **Add and read**. Choose **Open in Claude** and send the prompt. The page updates when Claude has saved the summary.

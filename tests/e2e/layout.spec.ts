@@ -1,7 +1,7 @@
 import { expect, fillLibrary, signIn, test } from "./helpers";
 
 /** Every page fits its screen, at phone and desktop width, in light and dark. Pictures go to .test/screens. */
-for (const [device, viewport] of [["phone", { width: 390, height: 844 }], ["desktop", { width: 1280, height: 900 }]] as const) {
+for (const [device, viewport] of [["small phone", { width: 360, height: 740 }], ["phone", { width: 390, height: 844 }], ["desktop", { width: 1280, height: 900 }]] as const) {
   test(`layout on a ${device}`, async ({ page, user }) => {
     const made = await fillLibrary(user);
     await user.client.from("jobs").insert({ kind: "read_paper", target_type: "paper", target_id: made.unread.id });
@@ -18,6 +18,7 @@ for (const [device, viewport] of [["phone", { width: 390, height: 844 }], ["desk
     for (const [name, path] of Object.entries(pages)) {
       await page.goto(path);
       await expect(page.locator("main h1")).toBeVisible();
+      if (name !== "privacy") await expect(page.locator(".top").getByRole("link", { name: "Setup" })).toBeVisible();
       if (name === "guide") {
         for (const tab of ["Key papers", "People", "Methods", "Debates", "Glossary", "Your focus"]) {
           await page.getByRole("button", { name: tab }).click();

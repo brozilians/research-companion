@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { deleteAccount } from "@/app/(auth)/actions";
+import { deleteAccount, signOut } from "@/app/(auth)/actions";
 import { Hero } from "@/components/ui";
 import { exportEverything } from "@/lib/export-all";
 import { useLibrary } from "@/lib/library";
@@ -15,6 +15,9 @@ export function AccountView() {
       <Hero>
         <h1>Account</h1>
         <p>You are signed in as {email}.</p>
+        <form action={signOut}>
+          <button>Sign out of this device</button>
+        </form>
       </Hero>
       <div className="wrap read">
         <h2>Claude</h2>
