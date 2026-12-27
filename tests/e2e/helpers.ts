@@ -32,7 +32,9 @@ const ok = <T,>(r: { data: T; error: { message: string } | null }): NonNullable<
 export async function fillLibrary({ client: db }: TestUser) {
   const json = (x: unknown) => x as NonNullable<Json>;
   const sources = [{ title: "An invented source", url: "https://example.org/source" }];
-  ok(await db.from("profiles").insert(focus).select());
+  // The site may already have made an area without a name for this user.
+  const old = (await db.from("profiles").select("id").maybeSingle()).data;
+  const area = ok(await (old ? db.from("profiles").update(focus).eq("id", old.id) : db.from("profiles").insert(focus)).select().single());
   ok(await db.from("guides").insert({ content: json(guide), sources }).select());
   const t = ok(await db.from("theories").insert({ slug: "shoreline-rhythm-theory", name: theory.name, role: theory.role, content: json(theory), status: "done", sources, written_at: new Date().toISOString() }).select().single());
   const full = ok(
@@ -52,7 +54,10 @@ export async function fillLibrary({ client: db }: TestUser) {
   );
   const unread = ok(await db.from("papers").insert({ title: "Not read yet at all", input: "Not read yet at all" }).select().single());
   const r = ok(await db.from("researchers").insert({ name: person.name, affiliation: "Example University", note: "Founded the theory", status: "done", profile: json(person), sources, read_at: new Date().toISOString() }).select().single());
+  const why = { relevance: summary.relevance, useInMyWork: summary.useInMyWork };
+  ok(await db.from("paper_areas").insert([{ paper_id: full.id, relevance: why }, { paper_id: abstract.id, relevance: why }, { paper_id: unread.id }].map((x) => ({ area_id: area.id, relevance: null, ...x }))).select());
+  ok(await db.from("researcher_areas").insert({ area_id: area.id, researcher_id: r.id, relevance: { relevance: person.howRelates, useInMyWork: [] } }).select());
   ok(await db.from("radar_items").insert([{ title: "A new horn", why: "New data.", url: "https://example.org/horn", year: "2033", authors: "Fennimore, K." }, { title: "A bad link", why: "", url: "javascript:alert(1)", year: "", authors: "" }]).select());
   ok(await db.from("notes").insert([{ target_type: "theory", target_id: t.id, text: "Compare with tides", author: "me" }, { target_type: "ask", target_id: null, text: "Q: Why fog?\n\nBecause of the horns.", author: "claude" }]).select());
-  return { theory: t, full, abstract, unread, researcher: r };
+  return { area, theory: t, full, abstract, unread, researcher: r };
 }

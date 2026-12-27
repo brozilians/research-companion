@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import { signOut } from "@/app/(auth)/actions";
+import { AreaMenu } from "@/components/areas";
 import { JobBar } from "@/components/claude";
 import { LibraryProvider, useKept, useLibrary } from "@/lib/library";
 import { APP_NAME, UNREACHABLE } from "@/lib/app-name";
@@ -21,7 +22,7 @@ const NAV = [
 function Header() {
   const path = usePathname();
   const router = useRouter();
-  const { profile, radar } = useLibrary();
+  const { radar } = useLibrary();
   const [query, setQuery] = useKept("search", "");
   const fresh = [...radar.values()].filter((x) => x.state === "new").length;
 
@@ -38,8 +39,8 @@ function Header() {
       <div className="wrap">
         <div className="brand">
           {APP_NAME}
-          {profile?.name ? <span className="fname">· {profile.name}</span> : null}
         </div>
+        <AreaMenu />
         <input
           className="gq"
           type="search"
@@ -93,7 +94,7 @@ function FirstSteps() {
 }
 
 function Main({ children }: { children: ReactNode }) {
-  const { offline, loaded, reload } = useLibrary();
+  const { offline, loaded, reload, profile, actions } = useLibrary();
   return (
     <main id="content" tabIndex={-1} style={{ outline: "none" }}>
       {offline ? (
@@ -107,8 +108,19 @@ function Main({ children }: { children: ReactNode }) {
           </div>
         </div>
       ) : null}
+      {loaded && profile?.archived_at ? (
+        <div className="wrap">
+          <div className="note" role="status">
+            <b>This area is archived.</b>{" "}
+            <button className="sm" onClick={() => actions.archiveArea(profile.id, false)}>
+              Bring it back
+            </button>
+          </div>
+        </div>
+      ) : null}
       {loaded ? (
-        children
+        // Every area starts with fresh forms.
+        <Fragment key={profile?.id}>{children}</Fragment>
       ) : offline ? null : (
         <div className="wrap">
           <p className="mute" style={{ padding: "40px 0" }}>

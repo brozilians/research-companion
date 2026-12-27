@@ -32,9 +32,10 @@ export function AccessBadge({ paper }: { paper: PaperRow }) {
 
 /** Adds a suggested work to the library, or links to it when it is already there. */
 export function AddPaperButton({ paper, openLabel }: { paper: NewPaper; openLabel?: string }) {
-  const { papers, actions } = useLibrary();
+  const { papers, everything, actions } = useLibrary();
   const [busy, setBusy] = useState(false);
-  const known = findPaper(papers.values(), { title: paper.title, doi: findDoi(paper.input) || findDoi(paper.url) });
+  const wanted = { title: paper.title, doi: findDoi(paper.input) || findDoi(paper.url) };
+  const known = findPaper(papers.values(), wanted);
   if (known) {
     return (
       <Link className="small" href={`/papers/${known.id}`}>
@@ -52,7 +53,7 @@ export function AddPaperButton({ paper, openLabel }: { paper: NewPaper; openLabe
         setBusy(false);
       }}
     >
-      Add and read
+      {findPaper(everything.papers.values(), wanted) ? "Add to this area" : "Add and read"}
     </button>
   );
 }

@@ -11,7 +11,7 @@ test("research focus, then the guide request with a prompt to copy", async ({ pa
   await expect(page.getByLabel("Remind me to scan")).toHaveValue("7");
   await page.getByLabel("Field or project name").fill(focus.name);
   await page.getByLabel("What you study").fill(focus.summary);
-  await page.getByLabel("Areas you want to master").fill(focus.areas.join("\n"));
+  await page.getByLabel("Topics you want to master").fill(focus.areas.join("\n"));
   await page.getByLabel("Research questions").fill(focus.questions.join("\n"));
   await page.getByLabel("Search keywords").fill("fog signal, soundscape");
   await page.getByLabel("Out of scope").fill(focus.exclude);

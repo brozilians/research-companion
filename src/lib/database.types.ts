@@ -21,45 +21,89 @@ export type Database = {
                   ]
                 },"guides": {
                   Row: {
-                    "content": NonNullable<Json>,"created_at": string,"id": string,"is_previous": boolean,"saved_at": string,"sources": NonNullable<Json>,"updated_at": string,"user_id": string
+                    "area_id": string,"content": NonNullable<Json>,"created_at": string,"id": string,"is_previous": boolean,"saved_at": string,"sources": NonNullable<Json>,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "content": NonNullable<Json>,"created_at"?: string,"id"?: string,"is_previous"?: boolean,"saved_at"?: string,"sources"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                    "area_id"?: string,"content": NonNullable<Json>,"created_at"?: string,"id"?: string,"is_previous"?: boolean,"saved_at"?: string,"sources"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "content"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"is_previous"?: boolean,"saved_at"?: string,"sources"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                    "area_id"?: string,"content"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"is_previous"?: boolean,"saved_at"?: string,"sources"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "guides_user_id_area_id_fkey"
+      columns: ["user_id","area_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"jobs": {
                   Row: {
-                    "completed_at": string | null,"created_at": string,"error": string,"id": string,"kind": string,"question": string,"requested_at": string,"started_at": string | null,"status": string,"target_id": string | null,"target_type": string | null,"updated_at": string,"user_id": string
+                    "area_id": string,"completed_at": string | null,"created_at": string,"error": string,"id": string,"kind": string,"question": string,"requested_at": string,"started_at": string | null,"status": string,"target_id": string | null,"target_type": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"created_at"?: string,"error"?: string,"id"?: string,"kind": string,"question"?: string,"requested_at"?: string,"started_at"?: string | null,"status"?: string,"target_id"?: string | null,"target_type"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "area_id"?: string,"completed_at"?: string | null,"created_at"?: string,"error"?: string,"id"?: string,"kind": string,"question"?: string,"requested_at"?: string,"started_at"?: string | null,"status"?: string,"target_id"?: string | null,"target_type"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "completed_at"?: string | null,"created_at"?: string,"error"?: string,"id"?: string,"kind"?: string,"question"?: string,"requested_at"?: string,"started_at"?: string | null,"status"?: string,"target_id"?: string | null,"target_type"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "area_id"?: string,"completed_at"?: string | null,"created_at"?: string,"error"?: string,"id"?: string,"kind"?: string,"question"?: string,"requested_at"?: string,"started_at"?: string | null,"status"?: string,"target_id"?: string | null,"target_type"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "jobs_user_id_area_id_fkey"
+      columns: ["user_id","area_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"notes": {
                   Row: {
-                    "author": string,"created_at": string,"id": string,"target_id": string | null,"target_type": string,"text": string,"updated_at": string,"user_id": string
+                    "area_id": string,"author": string,"created_at": string,"id": string,"target_id": string | null,"target_type": string,"text": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author"?: string,"created_at"?: string,"id"?: string,"target_id"?: string | null,"target_type": string,"text": string,"updated_at"?: string,"user_id"?: string
+                    "area_id"?: string,"author"?: string,"created_at"?: string,"id"?: string,"target_id"?: string | null,"target_type": string,"text": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "author"?: string,"created_at"?: string,"id"?: string,"target_id"?: string | null,"target_type"?: string,"text"?: string,"updated_at"?: string,"user_id"?: string
+                    "area_id"?: string,"author"?: string,"created_at"?: string,"id"?: string,"target_id"?: string | null,"target_type"?: string,"text"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "notes_user_id_area_id_fkey"
+      columns: ["user_id","area_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id","id"]
+    }
+                  ]
+                },"paper_areas": {
+                  Row: {
+                    "area_id": string,"created_at": string,"id": string,"paper_id": string,"relevance": Json | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area_id": string,"created_at"?: string,"id"?: string,"paper_id": string,"relevance"?: Json | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "area_id"?: string,"created_at"?: string,"id"?: string,"paper_id"?: string,"relevance"?: Json | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "paper_areas_user_id_area_id_fkey"
+      columns: ["user_id","area_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "paper_areas_user_id_paper_id_fkey"
+      columns: ["user_id","paper_id"]
+isOneToOne: false
+      referencedRelation: "papers"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"paper_texts": {
                   Row: {
@@ -97,31 +141,37 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "areas": NonNullable<Json>,"created_at": string,"exclude": string,"id": string,"keywords": NonNullable<Json>,"last_scan": string | null,"name": string,"path_done": NonNullable<Json>,"questions": NonNullable<Json>,"scan_days": number,"summary": string,"updated_at": string,"user_id": string
+                    "archived_at": string | null,"areas": NonNullable<Json>,"created_at": string,"exclude": string,"id": string,"keywords": NonNullable<Json>,"last_scan": string | null,"name": string,"path_done": NonNullable<Json>,"questions": NonNullable<Json>,"scan_days": number,"summary": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "areas"?: NonNullable<Json>,"created_at"?: string,"exclude"?: string,"id"?: string,"keywords"?: NonNullable<Json>,"last_scan"?: string | null,"name"?: string,"path_done"?: NonNullable<Json>,"questions"?: NonNullable<Json>,"scan_days"?: number,"summary"?: string,"updated_at"?: string,"user_id"?: string
+                    "archived_at"?: string | null,"areas"?: NonNullable<Json>,"created_at"?: string,"exclude"?: string,"id"?: string,"keywords"?: NonNullable<Json>,"last_scan"?: string | null,"name"?: string,"path_done"?: NonNullable<Json>,"questions"?: NonNullable<Json>,"scan_days"?: number,"summary"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "areas"?: NonNullable<Json>,"created_at"?: string,"exclude"?: string,"id"?: string,"keywords"?: NonNullable<Json>,"last_scan"?: string | null,"name"?: string,"path_done"?: NonNullable<Json>,"questions"?: NonNullable<Json>,"scan_days"?: number,"summary"?: string,"updated_at"?: string,"user_id"?: string
+                    "archived_at"?: string | null,"areas"?: NonNullable<Json>,"created_at"?: string,"exclude"?: string,"id"?: string,"keywords"?: NonNullable<Json>,"last_scan"?: string | null,"name"?: string,"path_done"?: NonNullable<Json>,"questions"?: NonNullable<Json>,"scan_days"?: number,"summary"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"radar_items": {
                   Row: {
-                    "authors": string,"created_at": string,"date": string,"found_at": string,"id": string,"state": string,"title": string,"updated_at": string,"url": string,"user_id": string,"venue": string,"why": string,"year": string
+                    "area_id": string,"authors": string,"created_at": string,"date": string,"found_at": string,"id": string,"state": string,"title": string,"updated_at": string,"url": string,"user_id": string,"venue": string,"why": string,"year": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "authors"?: string,"created_at"?: string,"date"?: string,"found_at"?: string,"id"?: string,"state"?: string,"title": string,"updated_at"?: string,"url"?: string,"user_id"?: string,"venue"?: string,"why"?: string,"year"?: string
+                    "area_id"?: string,"authors"?: string,"created_at"?: string,"date"?: string,"found_at"?: string,"id"?: string,"state"?: string,"title": string,"updated_at"?: string,"url"?: string,"user_id"?: string,"venue"?: string,"why"?: string,"year"?: string
                   }
                   Update: {
-                    "authors"?: string,"created_at"?: string,"date"?: string,"found_at"?: string,"id"?: string,"state"?: string,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string,"venue"?: string,"why"?: string,"year"?: string
+                    "area_id"?: string,"authors"?: string,"created_at"?: string,"date"?: string,"found_at"?: string,"id"?: string,"state"?: string,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string,"venue"?: string,"why"?: string,"year"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "radar_items_user_id_area_id_fkey"
+      columns: ["user_id","area_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"request_counts": {
                   Row: {
@@ -136,6 +186,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"researcher_areas": {
+                  Row: {
+                    "area_id": string,"created_at": string,"id": string,"relevance": Json | null,"researcher_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area_id": string,"created_at"?: string,"id"?: string,"relevance"?: Json | null,"researcher_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "area_id"?: string,"created_at"?: string,"id"?: string,"relevance"?: Json | null,"researcher_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "researcher_areas_user_id_area_id_fkey"
+      columns: ["user_id","area_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id","id"]
+    },{
+      foreignKeyName: "researcher_areas_user_id_researcher_id_fkey"
+      columns: ["user_id","researcher_id"]
+isOneToOne: false
+      referencedRelation: "researchers"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"researchers": {
                   Row: {
@@ -153,17 +229,23 @@ isOneToOne: false
                   ]
                 },"theories": {
                   Row: {
-                    "content": Json | null,"created_at": string,"id": string,"name": string,"note": string,"role": string,"slug": string,"sort_order": number,"sources": NonNullable<Json>,"status": string,"understanding": string,"updated_at": string,"user_id": string,"written_at": string | null
+                    "area_id": string,"content": Json | null,"created_at": string,"id": string,"name": string,"note": string,"role": string,"slug": string,"sort_order": number,"sources": NonNullable<Json>,"status": string,"understanding": string,"updated_at": string,"user_id": string,"written_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "content"?: Json | null,"created_at"?: string,"id"?: string,"name": string,"note"?: string,"role"?: string,"slug": string,"sort_order"?: number,"sources"?: NonNullable<Json>,"status"?: string,"understanding"?: string,"updated_at"?: string,"user_id"?: string,"written_at"?: string | null
+                    "area_id"?: string,"content"?: Json | null,"created_at"?: string,"id"?: string,"name": string,"note"?: string,"role"?: string,"slug": string,"sort_order"?: number,"sources"?: NonNullable<Json>,"status"?: string,"understanding"?: string,"updated_at"?: string,"user_id"?: string,"written_at"?: string | null
                   }
                   Update: {
-                    "content"?: Json | null,"created_at"?: string,"id"?: string,"name"?: string,"note"?: string,"role"?: string,"slug"?: string,"sort_order"?: number,"sources"?: NonNullable<Json>,"status"?: string,"understanding"?: string,"updated_at"?: string,"user_id"?: string,"written_at"?: string | null
+                    "area_id"?: string,"content"?: Json | null,"created_at"?: string,"id"?: string,"name"?: string,"note"?: string,"role"?: string,"slug"?: string,"sort_order"?: number,"sources"?: NonNullable<Json>,"status"?: string,"understanding"?: string,"updated_at"?: string,"user_id"?: string,"written_at"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "theories_user_id_area_id_fkey"
+      columns: ["user_id","area_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id","id"]
+    }
                   ]
                 },"theory_versions": {
                   Row: {
@@ -194,20 +276,26 @@ isOneToOne: false
             "delete_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"delete_area":
+{ Args: { "area": string }; Returns: undefined
+                           },
 "json_fits":
 { Args: { "max_chars": number,"value": Json }; Returns: boolean
+                           },
+"only_area":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "register_request":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "save_guide":
-{ Args: { "new_content": Json,"new_sources"?: Json }; Returns: string
+{ Args: { "area": string,"new_content": Json,"new_sources"?: Json }; Returns: string
                            },
 "save_theory":
 { Args: { "new_content": Json,"new_name": string,"new_role": string,"new_sources": Json,"theory": string }; Returns: undefined
                            },
 "undo_guide":
-{ Args: Record<PropertyKey, never>; Returns: undefined
+{ Args: { "area": string }; Returns: undefined
                            }
           }
           Enums: {

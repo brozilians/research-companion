@@ -19,6 +19,8 @@ const ROWS: { table: string; make: (ids: Record<string, string>) => Row; edit: R
   { table: "paper_texts", make: (i) => ({ paper_id: i.papers, part: 1, part_count: 1, text: "secret", source: "paste" }), edit: { text: "changed" } },
   { table: "researchers", make: () => ({ name: "Person" }), edit: { name: "Changed" } },
   { table: "radar_items", make: () => ({ title: "Item" }), edit: { title: "Changed" } },
+  { table: "paper_areas", make: (i) => ({ area_id: i.profiles, paper_id: i.papers }), edit: { relevance: { relevance: "changed" } } },
+  { table: "researcher_areas", make: (i) => ({ area_id: i.profiles, researcher_id: i.researchers }), edit: { relevance: { relevance: "changed" } } },
   { table: "notes", make: (i) => ({ target_type: "paper", target_id: i.papers, text: "private" }), edit: { text: "changed" } },
   { table: "jobs", make: (i) => ({ kind: "read_paper", target_type: "paper", target_id: i.papers }), edit: { status: "cancelled" } },
   { table: "claude_tasks", make: () => ({ task_id: "trig_0123456789", key_sealed: "v1.sealed" }), edit: { problem: "changed" } },
@@ -113,6 +115,29 @@ describe.each(["ana", "ben"] as const)("signed in as %s", (me) => {
     expect(version.error?.code).toBe("23503");
   });
 
+  it("cannot put anything in the other's research area, use their items, or delete their area", async () => {
+    const { self, mine, theirs } = users();
+    const before = JSON.stringify(await Promise.all(ROWS.map(async (r) => (await asAdmin(r.table).select("*").eq("id", theirs[r.table]).single()).data)));
+    const area_id = theirs.profiles;
+    for (const [table, row] of [
+      ["guides", { content: {}, area_id, is_previous: true }],
+      ["theories", { slug: "x", name: "x", area_id }],
+      ["radar_items", { title: "x", area_id }],
+      ["notes", { target_type: "general", text: "x", area_id }],
+      ["jobs", { kind: "scan", area_id }],
+      ["paper_areas", { area_id, paper_id: mine.papers }],
+      ["paper_areas", { area_id: mine.profiles, paper_id: theirs.papers }],
+      ["researcher_areas", { area_id, researcher_id: mine.researchers }],
+      ["researcher_areas", { area_id: mine.profiles, researcher_id: theirs.researchers }],
+    ] as const) {
+      expect((await from(self, table).insert(row)).error?.code, table).toBe("23503");
+    }
+    expect((await self.client.rpc("delete_area", { area: area_id })).error?.code).toBe("42501");
+    expect((await self.client.rpc("save_guide", { area: area_id, new_content: {} })).error?.code).toMatch(/^2350[35]$/);
+    expect((await self.client.rpc("undo_guide", { area: area_id })).error).not.toBeNull();
+    expect(JSON.stringify(await Promise.all(ROWS.map(async (r) => (await asAdmin(r.table).select("*").eq("id", theirs[r.table]).single()).data)))).toBe(before);
+  });
+
   it("cannot reach the other's rows through the database functions", async () => {
     const { self, theirs } = users();
     const before = (await admin.from("theories").select("*").eq("id", theirs.theories).single()).data;
@@ -160,7 +185,7 @@ describe("saving the guide and theories", () => {
     const { data } = await ana.client.from("guides").select("content, is_previous").order("is_previous");
     return data!.map((g) => [(g.content as { overview: string }).overview, g.is_previous]);
   };
-  const save = (overview: string) => ana.client.rpc("save_guide", { new_content: { overview }, new_sources: [] });
+  const save = (overview: string) => ana.client.rpc("save_guide", { area: ids.ana.profiles, new_content: { overview }, new_sources: [] });
 
   it("keeps the current guide and one earlier version, through every save, and undoes once", async () => {
     await ana.client.from("guides").delete().eq("user_id", ana.id);
@@ -172,13 +197,13 @@ describe("saving the guide and theories", () => {
     expect(await guides()).toEqual([["third", false], ["second", true]]);
 
     // A save the database refuses changes neither version.
-    const invalid = await ana.client.rpc("save_guide", { new_content: ["not a guide"], new_sources: [] });
+    const invalid = await ana.client.rpc("save_guide", { area: ids.ana.profiles, new_content: ["not a guide"], new_sources: [] });
     expect(invalid.error?.code).toBe("23514");
     expect(await guides()).toEqual([["third", false], ["second", true]]);
 
-    expect((await ana.client.rpc("undo_guide")).error).toBeNull();
+    expect((await ana.client.rpc("undo_guide", { area: ids.ana.profiles })).error).toBeNull();
     expect(await guides()).toEqual([["second", false]]);
-    expect((await ana.client.rpc("undo_guide")).error?.message).toContain("no earlier guide");
+    expect((await ana.client.rpc("undo_guide", { area: ids.ana.profiles })).error?.message).toContain("no earlier guide");
     expect(await guides()).toEqual([["second", false]]);
   });
 
@@ -193,6 +218,48 @@ describe("saving the guide and theories", () => {
     expect(await copies()).toEqual(["one", "two"]);
     const { data: now } = await ana.client.from("theories").select("name, role, status, content").eq("id", t!.id).single();
     expect(now).toEqual({ name: "Twice", role: "Group", status: "done", content: { short: "three" } });
+  });
+});
+
+describe("deleting a research area", () => {
+  it("removes what is only there, keeps what is shared, and leaves other areas alone", async () => {
+    const dora = await newUser("dora");
+    try {
+      const add = async (table: string, row: Row) => {
+        const { data, error } = await from(dora, table).insert(row).select().single();
+        if (error) throw new Error(`${table}: ${error.message}`);
+        return data.id as string;
+      };
+      const [a, b] = [await add("profiles", { name: "One" }), await add("profiles", { name: "Two" })];
+      expect((await from(dora, "profiles").insert({ name: "ONE" })).error?.code).toBe("23505");
+      // With two areas, a save that does not name one is refused instead of guessed.
+      expect((await from(dora, "notes").insert({ target_type: "general", text: "where?" })).error?.code).toBe("23502");
+      const [only, shared, other] = [await add("papers", { title: "Only" }), await add("papers", { title: "Shared" }), await add("papers", { title: "Other" })];
+      const [alone, both] = [await add("researchers", { name: "Alone" }), await add("researchers", { name: "Both" })];
+      for (const [area_id, paper_id] of [[a, only], [a, shared], [b, shared], [b, other]]) await add("paper_areas", { area_id, paper_id });
+      for (const [area_id, researcher_id] of [[a, alone], [a, both], [b, both]]) await add("researcher_areas", { area_id, researcher_id });
+      for (const area_id of [a, b]) {
+        await add("guides", { area_id, content: {} });
+        await add("theories", { area_id, slug: "same", name: "Same" });
+        await add("radar_items", { area_id, title: "r" });
+        await add("notes", { area_id, target_type: "paper", target_id: shared, text: area_id });
+        await add("jobs", { area_id, kind: "scan" });
+        await add("jobs", { area_id, kind: "relate", target_type: "paper", target_id: shared });
+      }
+      expect((await dora.client.rpc("delete_area", { area: a })).error).toBeNull();
+      const all = async (table: string, column: string) => ((await from(dora, table).select(column)).data as Row[]).map((r) => r[column]).sort();
+      expect(await all("papers", "title")).toEqual(["Other", "Shared"]);
+      expect(await all("researchers", "name")).toEqual(["Both"]);
+      for (const t of ["guides", "theories", "radar_items", "notes", "researcher_areas"]) expect(await all(t, "area_id"), t).toEqual([b]);
+      expect(await all("jobs", "area_id")).toEqual([b, b]);
+      // Taking a paper out of an area removes the work waiting for it there.
+      await from(dora, "paper_areas").delete().eq("paper_id", shared);
+      expect(await all("jobs", "kind")).toEqual(["scan"]);
+      expect((await dora.client.rpc("delete_area", { area: b })).error).toBeNull();
+      expect(await all("papers", "title")).toEqual(["Shared"]);
+    } finally {
+      await removeUser(dora);
+    }
   });
 });
 

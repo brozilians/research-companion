@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { fetchAll } from "@/lib/fetch-all";
 
-export const EXPORT_TABLES = ["profiles", "guides", "theories", "theory_versions", "papers", "paper_texts", "researchers", "radar_items", "notes", "jobs", "claude_tasks"] as const;
+export const EXPORT_TABLES = ["profiles", "paper_areas", "researcher_areas", "guides", "theories", "theory_versions", "papers", "paper_texts", "researchers", "radar_items", "notes", "jobs", "claude_tasks"] as const;
 
 /** Everything the site keeps about the signed-in user, in one object. Row Level Security decides what that is. */
 export async function exportEverything(db: SupabaseClient<Database>, email: string) {

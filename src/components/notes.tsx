@@ -68,7 +68,8 @@ export function Notes({ target, title = "Your notes" }: { target: NoteTarget; ti
 
 /** What a note is about, with a link to it. */
 export function TargetLabel({ note }: { note: NoteRow }) {
-  const { papers, theories, researchers } = useLibrary();
+  const { theories, everything } = useLibrary();
+  const { papers, researchers } = everything;
   const id = note.target_id ?? "";
   switch (note.target_type) {
     case "paper":

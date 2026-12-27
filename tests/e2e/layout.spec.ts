@@ -8,7 +8,7 @@ for (const [device, viewport] of [["small phone", { width: 360, height: 740 }], 
     await page.setViewportSize(viewport);
     await signIn(page, user);
     const pages: Record<string, string> = {
-      guide: "/guide", theories: "/theories", theory: `/theories/${made.theory.slug}`, papers: "/papers", paper: `/papers/${made.full.id}`,
+      guide: "/guide", areas: "/areas", theories: "/theories", theory: `/theories/${made.theory.slug}`, papers: "/papers", paper: `/papers/${made.full.id}`,
       "paper-abstract": `/papers/${made.abstract.id}`, "paper-waiting": `/papers/${made.unread.id}`, researchers: "/researchers", researcher: `/researchers/${made.researcher.id}`,
       "new-research": "/new-research", notes: "/notes", ask: "/ask", search: "/search", connect: "/connect", account: "/account", privacy: "/privacy",
     };

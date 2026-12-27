@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { claudeLink, EVERYTHING_PROMPT, isRunning, JOB_LABELS, JOB_PROMPTS, promptFor, type JobKind } from "@/lib/jobs";
 import { useKept, useLibrary } from "@/lib/library";
-import type { JobRow } from "@/lib/model";
+import { areaName, type JobRow } from "@/lib/model";
 import { CopyButton, Ext, plural } from "@/components/ui";
 
 export const OpenInClaude = ({ prompt, className = "btn sm" }: { prompt: string; className?: string }) => (
@@ -98,19 +98,21 @@ export function JobNote({ job, running, onRetry }: { job?: JobRow; running: stri
 }
 
 function useJobName() {
-  const { papers, theories, researchers } = useLibrary();
+  const { everything: all, areas, profile } = useLibrary();
   return (job: JobRow) => {
     const label = JOB_LABELS[job.kind as JobKind];
-    if (job.kind === "ask") return `${label}: ${job.question}`;
-    const name =
-      papers.get(job.target_id ?? "")?.title ?? researchers.get(job.target_id ?? "")?.name ?? theories.find((t) => t.id === job.target_id)?.name;
-    return name ? `${label}: ${name}` : label;
+    const id = job.target_id ?? "";
+    const about = job.kind === "ask" ? job.question : (all.papers.get(id)?.title ?? all.researchers.get(id)?.name ?? all.theories.get(id)?.name);
+    // The list holds the work of every area, so work for another one says so.
+    const elsewhere = job.area_id !== profile?.id && areas.find((a) => a.id === job.area_id);
+    return `${label}${about ? `: ${about}` : ""}${elsewhere ? ` (${areaName(elsewhere)})` : ""}`;
   };
 }
 
 /** The bar at the top: messages, and the work that is waiting for Claude. */
 export function JobBar() {
-  const { jobs, message, autoStart, starting, actions } = useLibrary();
+  const { message, autoStart, starting, actions, everything } = useLibrary();
+  const { jobs } = everything;
   const [open, setOpen] = useKept("jobs-open", false);
   const nameOf = useJobName();
   const waiting = jobs.filter((j) => j.status === "waiting");

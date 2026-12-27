@@ -12,7 +12,7 @@ The project exists, in Frankfurt (EU), and its tables were created. **Skip this 
 
 You only need two values from the dashboard, under **Project settings, API keys**: the project address and the **publishable** key. The app does not need the secret key. Leave it where it is.
 
-New files in `supabase/migrations` have to be applied to the project, in order, before the matching version of the site goes online. The site needs all files up to `20261226000002_delete_account_with_google.sql`.
+New files in `supabase/migrations` have to be applied to the project, in order, before the matching version of the site goes online. The site needs all files up to `20261227000001_research_areas.sql`.
 
 <details>
 <summary>For a developer: a new project, or repairing the list</summary>

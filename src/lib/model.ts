@@ -5,6 +5,9 @@ import type { Guide, PersonProfile, Similar, Source, Summary, Theory } from "@/s
 
 /** Database rows, with the JSON columns given the shape they were checked against when saved. */
 type With<R, J> = Omit<R, keyof J> & J;
+/** Why a paper or a researcher matters for one research area. */
+export type Relevance = { relevance: string; useInMyWork: string[] };
+/** One research area: its focus, questions and scan settings. */
 export type ProfileRow = With<Tables<"profiles">, { areas: string[]; questions: string[]; keywords: string[]; path_done: Record<string, boolean> }>;
 export type GuideRow = With<Tables<"guides">, { content: Partial<Guide>; sources: Source[] }>;
 export type TheoryRow = With<Tables<"theories">, { content: Partial<Theory> | null; sources: Source[] }>;
@@ -13,6 +16,38 @@ export type ResearcherRow = With<Tables<"researchers">, { profile: Partial<Perso
 export type RadarRow = Tables<"radar_items">;
 export type NoteRow = Tables<"notes">;
 export type JobRow = Tables<"jobs">;
+export type PaperLink = With<Tables<"paper_areas">, { relevance: Relevance | null }>;
+export type ResearcherLink = With<Tables<"researcher_areas">, { relevance: Relevance | null }>;
+
+// ---------- research areas ----------
+export const areaName = (a: Pick<ProfileRow, "name"> | null | undefined) => a?.name || "Unnamed area";
+
+/** Work on a paper or person itself is done once, whichever area asked for it. Other work belongs to one area. */
+export const SHARED_JOBS: string[] = ["read_paper", "read_text", "similar_papers", "profile_researcher"];
+
+/**
+ * Picks what is in one area, with the relevance written for that area.
+ * An item that is in no area at all shows everywhere, so nothing can get lost.
+ */
+function inArea<T extends { id: string }, L extends { area_id: string; relevance: Relevance | null }>(
+  items: Iterable<T>, links: Iterable<L>, idOf: (l: L) => string, area: string | undefined, apply: (item: T, r: Relevance | null) => T,
+): T[] {
+  const here = new Map<string, L>();
+  const linked = new Set<string>();
+  for (const l of links) {
+    linked.add(idOf(l));
+    if (l.area_id === area) here.set(idOf(l), l);
+  }
+  return [...items].filter((x) => here.has(x.id) || !linked.has(x.id)).map((x) => {
+    const link = here.get(x.id);
+    return link ? apply(x, link.relevance) : x;
+  });
+}
+export const papersInArea = (papers: Iterable<PaperRow>, links: Iterable<PaperLink>, area?: string) =>
+  inArea(papers, links, (l) => l.paper_id, area, (p, r) =>
+    p.summary ? { ...p, summary: { ...p.summary, relevance: r?.relevance ?? "", useInMyWork: r?.useInMyWork ?? [] } } : p);
+export const researchersInArea = (people: Iterable<ResearcherRow>, links: Iterable<ResearcherLink>, area?: string) =>
+  inArea(people, links, (l) => l.researcher_id, area, (p, r) => (p.profile ? { ...p, profile: { ...p.profile, howRelates: r?.relevance ?? "" } } : p));
 
 // ---------- papers ----------
 export const PAPER_FILTERS = {

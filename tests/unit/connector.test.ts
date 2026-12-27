@@ -19,7 +19,7 @@ describe("the instructions for each job", () => {
     ...[{ paper }, { theory: study }, {}].map((about) => prompts.answer(l, { id: "j", question: "Why?" } as JobRow, about)),
   ];
   it("carry the user's own focus, name an action to save with, and ignore instructions inside papers", () => {
-    for (const text of all(lib({ ...focus, last_scan: null } as unknown as ProfileRow))) {
+    for (const text of all(lib({ ...focus, id: "area-1", last_scan: null } as unknown as ProfileRow))) {
       expect(text).toContain(focus.questions[0]);
       expect(text).toMatch(/call (save_|add_new_research)/i);
       expect(text).not.toMatch(/undefined|\[object|null|\bRQ\d/);

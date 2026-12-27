@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { InAreas, InOtherArea } from "@/components/areas";
 import { AskBox, JobNote } from "@/components/claude";
 import { Notes, isOn } from "@/components/notes";
 import { AccessBadge, AddPaperButton, UploadBox } from "@/components/papers";
 import { ConfirmButton, CopyButton, Ext, Hero, HeroBack, List, Loading, Paras, plural, Section, Sources, Table } from "@/components/ui";
 import { libraryAsTable, paperAsText } from "@/lib/export";
 import { useJob, useKept, useLibrary } from "@/lib/library";
-import { MY_STATUS, PAPER_FILTERS, theoryNamed, type PaperFilter, type PaperRow } from "@/lib/model";
+import { areaName, MY_STATUS, PAPER_FILTERS, theoryNamed, type PaperFilter, type PaperRow } from "@/lib/model";
 import { authorLine, formatDate, norm } from "@/lib/text";
 
 export function PapersView() {
@@ -42,6 +43,7 @@ export function PapersView() {
       </Hero>
       <div className="wrap">
         <AddPapers open={!all.length} />
+        <FromOtherAreas />
         <div className="row" style={{ margin: "12px 0" }}>
           <input
             type="search"
@@ -87,6 +89,48 @@ export function PapersView() {
         </div>
       </div>
     </>
+  );
+}
+
+/** Papers the user already has in another area. Adding one here does not read it again. */
+function FromOtherAreas() {
+  const { papers, everything, areas, profile, actions } = useLibrary();
+  const [query, setQuery] = useKept("other-papers", "");
+  const [busy, setBusy] = useState("");
+  const others = [...everything.papers.values()].filter((p) => !papers.has(p.id));
+  if (!others.length) return null;
+  const q = norm(query);
+  const found = others.filter((p) => !q || norm([p.title, p.authors.join(" "), p.year].join(" ")).includes(q)).sort((a, b) => a.title.localeCompare(b.title));
+  const areasOf = (id: string) => areas.filter((a) => everything.paperLinks.some((l) => l.paper_id === id && l.area_id === a.id)).map(areaName).join(", ");
+  return (
+    <details className="box">
+      <summary>Add from your other areas · {others.length}</summary>
+      <input type="search" aria-label="Search your other areas" placeholder="Search title, author, year" value={query} onChange={(e) => setQuery(e.target.value)} style={{ maxWidth: 360, marginBottom: 12 }} />
+      <div className="list">
+        {found.slice(0, 30).map((p) => (
+          <div className="item" key={p.id}>
+            <div>
+              <b>{p.title}</b>
+              <div className="mute small">{[authorLine(p.authors), p.year, areasOf(p.id)].filter(Boolean).join(" · ")}</div>
+            </div>
+            <div className="side">
+              <button
+                className="sm"
+                disabled={!!busy}
+                onClick={async () => {
+                  setBusy(p.id);
+                  await actions.setInArea("paper", p.id, profile!.id, true);
+                  setBusy("");
+                }}
+              >
+                Add to this area
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mute small">{found.length > 30 ? `${found.length - 30} more. Search to find them.` : found.length ? "" : "Nothing found."}</p>
+    </details>
   );
 }
 
@@ -156,14 +200,17 @@ function AddPapers({ open }: { open: boolean }) {
 }
 
 export function PaperView({ id }: { id: string }) {
-  const { papers, actions } = useLibrary();
+  const { papers, everything, actions } = useLibrary();
   const router = useRouter();
   const p = papers.get(id);
   const job = useJob(["read_paper", "read_text"], id);
+  const elsewhere = everything.papers.get(id);
+  if (!p && elsewhere) return <InOtherArea type="paper" id={id} title={elsewhere.title} />;
   if (!p) return <Loading what="This paper is not in your library." back="/papers" label="Back to papers" />;
   const read = () => actions.queue("read_paper", { type: "paper", id });
   const doi = p.doi ? `https://doi.org/${encodeURI(p.doi)}` : "";
   const apa = p.summary?.apa;
+  const shared = everything.paperLinks.filter((l) => l.paper_id === id).length > 1;
   return (
     <>
       <Hero>
@@ -231,9 +278,10 @@ export function PaperView({ id }: { id: string }) {
             <Notes target={{ type: "paper", id }} />
             <AskBox type="paper" id={id} placeholder="e.g. How did they collect their data, and could I reuse the method?" />
             <SimilarPapers paper={p} />
+            <InAreas type="paper" id={id} />
             <p style={{ marginTop: 30 }}>
               <ConfirmButton
-                ask="Click again to remove"
+                ask={shared ? "Click again to remove it from every area" : "Click again to remove"}
                 onConfirm={async () => {
                   if (await actions.deletePaper(id)) router.push("/papers");
                 }}
@@ -375,6 +423,7 @@ function Summary({ paper: p }: { paper: PaperRow }) {
         <Paras text={s.relevance} />
         <List items={s.useInMyWork} />
       </Section>
+      <WhyHere type="paper" id={p.id} known={!!(s.relevance || s.useInMyWork?.length)} />
       <Section title="Open questions" show={s.openQuestions?.length}>
         <List items={s.openQuestions} />
       </Section>
@@ -406,6 +455,43 @@ function Summary({ paper: p }: { paper: PaperRow }) {
         <details className="box">
           <summary>Re-read from your own PDF</summary>
           <UploadBox paper={p} />
+        </details>
+      ) : null}
+    </>
+  );
+}
+
+/** For an item that was added to this area later: asks why it matters here, and shows what was written for other areas. */
+export function WhyHere({ type, id, known }: { type: "paper" | "researcher"; id: string; known: boolean }) {
+  const { everything, areas, profile, actions } = useLibrary();
+  const job = useJob("relate", id);
+  const links = type === "paper" ? everything.paperLinks.filter((l) => l.paper_id === id) : everything.researcherLinks.filter((l) => l.researcher_id === id);
+  const others = links.filter((l) => l.area_id !== profile?.id && l.relevance?.relevance);
+  const ask = () => actions.queue("relate", { type, id });
+  return (
+    <>
+      {known || !links.length ? null : (
+        <section className="sec">
+          <h3>For your research</h3>
+          {job ? (
+            <JobNote job={job} running="Claude is writing why this matters for this area." onRetry={ask} />
+          ) : (
+            <button className="sm" onClick={ask}>
+              Explain why it matters for {areaName(profile)}
+            </button>
+          )}
+        </section>
+      )}
+      {others.length ? (
+        <details className="box">
+          <summary>Why it matters for your other areas</summary>
+          {others.map((l) => (
+            <div key={l.id}>
+              <h4 className="lbl">{areaName(areas.find((a) => a.id === l.area_id))}</h4>
+              <Paras text={l.relevance?.relevance} />
+              <List items={l.relevance?.useInMyWork} />
+            </div>
+          ))}
         </details>
       ) : null}
     </>

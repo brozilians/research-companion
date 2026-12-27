@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { JobNote } from "@/components/claude";
+import { FocusFields } from "@/components/focus-fields";
 import { Notes } from "@/components/notes";
 import { AddPaperButton } from "@/components/papers";
 import { ConfirmButton, Hero, List, Paras, plural, Progress, Sources, Table } from "@/components/ui";
 import { useJob, useKept, useLibrary } from "@/lib/library";
-import { pathKey, scanOverdue, theoryGroups, theoryNamed, type GuideRow, type ProfileRow } from "@/lib/model";
+import { pathKey, scanOverdue, theoryGroups, theoryNamed, type GuideRow } from "@/lib/model";
 import { formatDate, initials, norm } from "@/lib/text";
 
 export function GuideView() {
@@ -429,7 +430,7 @@ function Focus() {
       <div className="read">
         {profile?.areas.length ? (
           <>
-            <h3>Areas to master</h3>
+            <h3>Topics to master</h3>
             <List items={profile.areas} />
           </>
         ) : null}
@@ -447,80 +448,19 @@ function Focus() {
 }
 
 function FocusForm() {
-  const { profile } = useLibrary();
+  const { profile, guide, actions } = useLibrary();
   const [open, setOpen] = useState(!profile?.name);
   return (
     <details className="box" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{profile?.name ? "Edit your research focus" : "Tell the app what you study"}</summary>
-      <FocusFields key={profile?.id ?? "new"} profile={profile} onSaved={() => setOpen(false)} />
-    </details>
-  );
-}
-
-const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
-
-function FocusFields({ profile, onSaved }: { profile: ProfileRow | null; onSaved: () => void }) {
-  const { guide, actions } = useLibrary();
-  const [busy, setBusy] = useState(false);
-  return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const form = new FormData(e.currentTarget);
-        const get = (name: string) => String(form.get(name) ?? "").trim();
-        setBusy(true);
-        const saved = await actions.saveFocus({
-          name: get("name"),
-          summary: get("summary"),
-          areas: lines(get("areas")),
-          questions: lines(get("questions")),
-          keywords: get("keywords").split(",").map((x) => x.trim()).filter(Boolean),
-          exclude: get("exclude"),
-          scan_days: Math.max(1, Math.min(90, Math.round(Number(get("scan_days"))) || 7)),
-        });
-        setBusy(false);
-        if (saved) {
+      <FocusFields
+        key={profile?.id ?? "new"}
+        area={profile}
+        onSaved={() => {
           actions.say(guide ? "Focus saved. Refresh the guide to reflect it." : "Focus saved. Next: build the expert guide.");
-          onSaved();
-        }
-      }}
-    >
-      <label htmlFor="f_name">Field or project name</label>
-      <input id="f_name" name="name" required maxLength={300} placeholder="e.g. Coastal erosion and housing policy" defaultValue={profile?.name} />
-      <label htmlFor="f_sum">What you study, in a few sentences</label>
-      <textarea
-        id="f_sum"
-        name="summary"
-        required
-        maxLength={10000}
-        placeholder="Your topic, the setting or material you study, and what you want to find out"
-        defaultValue={profile?.summary}
+          setOpen(false);
+        }}
       />
-      <label htmlFor="f_areas">
-        Areas you want to master <small>one per line</small>
-      </label>
-      <textarea id="f_areas" name="areas" maxLength={15000} defaultValue={profile?.areas.join("\n")} />
-      <label htmlFor="f_q">
-        Research questions <small>one per line</small>
-      </label>
-      <textarea id="f_q" name="questions" maxLength={15000} defaultValue={profile?.questions.join("\n")} />
-      <label htmlFor="f_kw">
-        Search keywords <small>comma separated</small>
-      </label>
-      <input id="f_kw" name="keywords" maxLength={15000} defaultValue={profile?.keywords.join(", ")} />
-      <label htmlFor="f_ex">
-        Out of scope <small>topics Claude should leave out</small>
-      </label>
-      <input id="f_ex" name="exclude" maxLength={5000} defaultValue={profile?.exclude} />
-      <label htmlFor="f_days">
-        Remind me to scan for new research every <small>days</small>
-      </label>
-      <input id="f_days" name="scan_days" type="number" min={1} max={90} defaultValue={profile?.scan_days ?? 7} />
-      <div className="row" style={{ margin: "14px 0" }}>
-        <button className="pri" type="submit" disabled={busy}>
-          Save focus
-        </button>
-      </div>
-    </form>
+    </details>
   );
 }

@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     return refuse(400, "This request is not valid JSON.");
   }
 
-  const server = createConnector(user.db, user.userId);
+  const server = createConnector(user.db);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   try {

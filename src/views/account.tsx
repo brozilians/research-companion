@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { deleteAccount, signOut } from "@/app/(auth)/actions";
 import { GoogleButton } from "@/components/google-button";
 import { Hero } from "@/components/ui";
+import { download as save } from "@/lib/download";
 import { exportEverything } from "@/lib/export-all";
 import { useLibrary } from "@/lib/library";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
@@ -50,12 +51,7 @@ function Export({ email }: { email: string }) {
   async function download() {
     setState("busy");
     try {
-      const all = await exportEverything(createBrowserSupabase(), email);
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 2)], { type: "application/json" }));
-      link.download = `research-library-${new Date().toISOString().slice(0, 10)}.json`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      save(await exportEverything(createBrowserSupabase(), email), "research-library");
       setState("done");
     } catch {
       setState("failed");
@@ -65,7 +61,7 @@ function Export({ email }: { email: string }) {
     <>
       <h2>Download everything</h2>
       <p>
-        One file with your focus, guide, theories, papers, summaries, uploaded texts, researchers, new research, notes and jobs. It is a JSON file, which
+        One file with everything from all your research areas: focus, guides, theories, papers, summaries, uploaded texts, researchers, new research, notes and jobs. It is a JSON file, which
         other programs can read. For a spreadsheet, use “Copy library as a table” on the <Link href="/papers">Papers page</Link>.
       </p>
       <button className="pri" disabled={state === "busy"} onClick={download}>

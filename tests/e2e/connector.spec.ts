@@ -212,7 +212,7 @@ test("isolation through the connector: nothing of another user can be read or ch
     await other.client.from("paper_texts").insert({ paper_id: theirs.full.id, part: 1, part_count: 1, text: "their secret text", source: "paste" });
     const { data: theirJobs } = await other.client.from("jobs").insert([{ kind: "read_text", target_type: "paper", target_id: theirs.full.id, question: "" }, { kind: "ask", target_type: null, target_id: null, question: "their secret question" }]).select();
     await other.client.from("notes").insert({ target_type: "general", text: "their secret note" });
-    const tables = ["profiles", "guides", "theories", "theory_versions", "papers", "paper_texts", "researchers", "radar_items", "notes", "jobs"] as const;
+    const tables = ["profiles", "paper_areas", "researcher_areas", "guides", "theories", "theory_versions", "papers", "paper_texts", "researchers", "radar_items", "notes", "jobs"] as const;
     const snapshot = async () => JSON.stringify(await Promise.all(tables.map(async (t) => (await admin.from(t).select("*").eq("user_id", other.id).order("id")).data)));
     const before = await snapshot();
 
@@ -231,6 +231,11 @@ test("isolation through the connector: nothing of another user can be read or ch
       ["save_researcher", { researcher_id: theirs.researcher.id, profile: person }],
       ["save_note", { target_type: "paper", target_id: theirs.full.id, text: "x" }],
       ["save_note", { job_id: theirJobs![1].id, text: "x" }],
+      ["save_note", { area_id: theirs.area.id, text: "x" }],
+      ["save_guide", { area_id: theirs.area.id, guide }],
+      ["add_new_research", { area_id: theirs.area.id, items: [{ title: "x" }] }],
+      ["add_papers", { area_id: theirs.area.id, papers: [{ title: "x" }] }],
+      ["get_item", { type: "guide", area_id: theirs.area.id }],
     ];
     for (const [name, args] of attempts) {
       const r = await claude.call(name, args);
@@ -249,10 +254,11 @@ test("isolation through the connector: nothing of another user can be read or ch
     // The token itself, used straight against the database, is held to the same rules and cannot delete.
     const direct = createClient<Database>(url, publicKey, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${claude.token}` } } });
     expect((await direct.from("papers").select("user_id")).data!.every((p) => p.user_id === user.id)).toBe(true);
-    for (const t of ["profiles", "guides", "theories", "papers", "researchers", "radar_items", "notes"] as const) {
+    for (const t of ["profiles", "paper_areas", "researcher_areas", "guides", "theories", "papers", "researchers", "radar_items", "notes"] as const) {
       expect((await direct.from(t).delete().eq("user_id", user.id).select("id")).data, t).toEqual([]);
     }
     expect((await user.client.from("papers").select("id").eq("id", mine.full.id)).data).toHaveLength(1);
+    expect((await direct.rpc("delete_area", { area: mine.area.id })).error).not.toBeNull();
     expect((await direct.rpc("delete_account")).error?.message).toBe("A connected app cannot delete an account.");
     expect((await admin.auth.admin.getUserById(user.id)).data.user?.id).toBe(user.id);
   } finally {

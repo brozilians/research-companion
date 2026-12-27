@@ -1,6 +1,6 @@
 import type { JobRow } from "@/lib/model";
 
-export type JobKind = "read_paper" | "read_text" | "similar_papers" | "write_theory" | "profile_researcher" | "build_guide" | "scan" | "ask";
+export type JobKind = "read_paper" | "read_text" | "similar_papers" | "write_theory" | "profile_researcher" | "build_guide" | "scan" | "ask" | "relate";
 
 /** The short prompt the user copies into Claude for each kind of work. */
 export const JOB_PROMPTS: Record<JobKind, string> = {
@@ -12,6 +12,7 @@ export const JOB_PROMPTS: Record<JobKind, string> = {
   build_guide: "Build my field guide and save it to my research library.",
   scan: "Scan the web for new research in my field and save what you find to my research library.",
   ask: "Answer my waiting research questions and save the answers to my research library.",
+  relate: "Explain why the waiting items in my research library matter for my research, and save the explanations.",
 };
 export const EVERYTHING_PROMPT = "Do all the jobs waiting in my research library and save the results.";
 
@@ -39,6 +40,7 @@ export const JOB_LABELS: Record<JobKind, string> = {
   build_guide: "Write the field guide",
   scan: "Scan the web for new research",
   ask: "Answer",
+  relate: "Explain why it matters",
 };
 
 /** Claude picked the job up a short while ago and has not finished yet. */

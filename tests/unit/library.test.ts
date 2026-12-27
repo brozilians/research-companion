@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { libraryAsTable } from "@/lib/export";
 import { claudeLink, promptFor } from "@/lib/jobs";
-import { findPaper, papersByPerson, pathKey, scanOverdue, type PaperRow, type ProfileRow } from "@/lib/model";
+import { findPaper, papersByPerson, papersInArea, pathKey, scanOverdue, type PaperLink, type PaperRow, type ProfileRow } from "@/lib/model";
 import { cleanText, findDoi, initials, norm, sameTitle, splitText, titleFromApa } from "@/lib/text";
 import { guideSchema, profileSchema, similarSchema, sourcesSchema, summarySchema, theorySchema } from "@/schemas";
 import { guide, person, summary, theory } from "../sample";
@@ -106,4 +106,14 @@ it("offers one prompt for one kind of work and a general one for a mix", () => {
 it("finds the title in an APA reference", () => {
   expect(titleFromApa(summary.apa)).toBe("Fog and the working day in three harbours");
   expect(pathKey("a")).toBe(pathKey("a"));
+});
+
+it("shows a paper in its own areas, with the relevance written for the area", () => {
+  const p = (id: string) => paper({ id, summary: { tldr: "t", relevance: "from the last reading" } });
+  const link = (area_id: string, paper_id: string, relevance = "") => ({ area_id, paper_id, relevance: relevance ? { relevance, useInMyWork: [] } : null }) as unknown as PaperLink;
+  const links = [link("A", "1", "for A"), link("B", "1"), link("B", "2", "for B")];
+  const show = (area: string) => papersInArea([p("1"), p("2"), p("3")], links, area).map((x) => [x.id, x.summary?.relevance]);
+  // Number 3 is in no area at all. It shows everywhere, so it cannot get lost.
+  expect(show("A")).toEqual([["1", "for A"], ["3", "from the last reading"]]);
+  expect(show("B")).toEqual([["1", ""], ["2", "for B"], ["3", "from the last reading"]]);
 });

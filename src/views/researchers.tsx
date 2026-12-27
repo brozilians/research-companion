@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { InAreas, InOtherArea } from "@/components/areas";
 import { JobNote } from "@/components/claude";
 import { Notes } from "@/components/notes";
 import { AddPaperButton } from "@/components/papers";
@@ -10,6 +11,7 @@ import { isRunning } from "@/lib/jobs";
 import { useJob, useLibrary } from "@/lib/library";
 import { papersByPerson, type ResearcherRow } from "@/lib/model";
 import { formatDate, initials } from "@/lib/text";
+import { WhyHere } from "@/views/papers";
 
 export function ResearchersView() {
   const { researchers, jobs, actions } = useLibrary();
@@ -106,10 +108,12 @@ function Card({ person: r }: { person: ResearcherRow }) {
 }
 
 export function ResearcherView({ id }: { id: string }) {
-  const { researchers, papers, actions } = useLibrary();
+  const { researchers, papers, everything, actions } = useLibrary();
   const router = useRouter();
   const r = researchers.get(id);
   const job = useJob("profile_researcher", id);
+  const elsewhere = everything.researchers.get(id);
+  if (!r && elsewhere) return <InOtherArea type="researcher" id={id} title={elsewhere.name} />;
   if (!r) return <Loading what="You do not follow this person." back="/researchers" label="Back to researchers" />;
   const p = r.profile ?? {};
   const build = () => actions.queue("profile_researcher", { type: "researcher", id });
@@ -171,9 +175,10 @@ export function ResearcherView({ id }: { id: string }) {
               )}
             </section>
             <Notes target={{ type: "researcher", id }} />
+            <InAreas type="researcher" id={id} />
             <p style={{ marginTop: 30 }}>
               <ConfirmButton
-                ask="Click again to unfollow"
+                ask={everything.researcherLinks.filter((l) => l.researcher_id === id).length > 1 ? "Click again to unfollow in every area" : "Click again to unfollow"}
                 onConfirm={async () => {
                   if (await actions.unfollow(id)) router.push("/researchers");
                 }}
@@ -259,6 +264,7 @@ function Profile({ person: r }: { person: ResearcherRow }) {
       <Section title="For your research" note show={p.howRelates}>
         <Paras text={p.howRelates} />
       </Section>
+      <WhyHere type="researcher" id={r.id} known={!!p.howRelates} />
       <Section title="Read their work in this order" show={p.readingOrder?.length}>
         <ol className="steps">
           {p.readingOrder?.map((x, i) => (

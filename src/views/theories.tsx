@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { OtherArea } from "@/components/areas";
 import { AskBox, JobNote } from "@/components/claude";
 import { Notes } from "@/components/notes";
 import { AddPaperButton } from "@/components/papers";
@@ -192,10 +193,12 @@ function AddTheory({ onAdd, open }: { onAdd: (name: string, note: string) => Pro
 }
 
 export function TheoryView({ slug }: { slug: string }) {
-  const { theories, papers, actions } = useLibrary();
+  const { theories, papers, profile, areas, everything, actions } = useLibrary();
   const router = useRouter();
   const t = theories.find((x) => x.slug === slug);
   const job = useJob("write_theory", t?.id ?? "none");
+  const elsewhere = [...everything.theories.values()].filter((x) => x.slug === slug);
+  if (!t && elsewhere.length) return <OtherArea title={elsewhere[0].name} here={profile} its={areas.filter((a) => elsewhere.some((x) => x.area_id === a.id))} />;
   if (!t) return <Loading what="This theory is not in your library." back="/theories" label="Back to theories" />;
   const c = t.content ?? {};
   const write = () => actions.queue("write_theory", { type: "theory", id: t.id });
